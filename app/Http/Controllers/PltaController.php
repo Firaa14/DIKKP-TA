@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Equipment;
+use App\Models\EquipmentRepairSubmission;
 use App\Models\Plta;
 use App\Services\CbmEquipmentService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class PltaController extends Controller
@@ -80,6 +82,24 @@ class PltaController extends Controller
             ];
         $cbmStatusLegend = $cbmService->statusLegend();
 
+        $pendingRepairAssetnums = [];
+        if ($isPublicView && $pltaModel !== null && Schema::hasTable('equipment_repair_submissions')) {
+            $equipmentIds = $pltaModel->equipments->pluck('id')->all();
+            if ($equipmentIds !== []) {
+                $pendingIds = EquipmentRepairSubmission::query()
+                    ->whereIn('equipment_id', $equipmentIds)
+                    ->pending()
+                    ->pluck('equipment_id')
+                    ->all();
+
+                $pendingRepairAssetnums = $pltaModel->equipments
+                    ->whereIn('id', $pendingIds)
+                    ->pluck('assetnum')
+                    ->values()
+                    ->all();
+            }
+        }
+
         return view('plta.show', compact(
             'currentPlta',
             'pltaList',
@@ -90,7 +110,8 @@ class PltaController extends Controller
             'isPublicView',
             'isReadOnlyView',
             'cbmEquipments',
-            'cbmStatusLegend'
+            'cbmStatusLegend',
+            'pendingRepairAssetnums'
         ));
     }
 }

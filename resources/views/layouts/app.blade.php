@@ -241,6 +241,85 @@
         .guide-pane li { margin-bottom: 6px; }
         .guide-pane p { margin: 0; }
         .guide-pane b { color: var(--text-primary, #172033); font-weight: 600; }
+
+        /* ============================================================
+           SO NOTIFICATION ICON & RED DOT INDICATOR
+           ============================================================ */
+        .topbar-notif-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color, #E2E8F0);
+            background: var(--bg-surface-2, #F7F9FC);
+            color: var(--text-secondary, #465268);
+            text-decoration: none;
+            transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+            flex-shrink: 0;
+        }
+        .topbar-notif-btn:hover,
+        .topbar-notif-btn.is-active {
+            background: var(--color-accent, #0066CC);
+            border-color: var(--color-accent, #0066CC);
+            color: #FFFFFF;
+            text-decoration: none;
+        }
+        .topbar-notif-btn:hover {
+            transform: scale(1.06);
+        }
+        [data-theme="dark"] .topbar-notif-btn {
+            background: rgba(255,255,255,0.07);
+            border-color: rgba(255,255,255,0.14);
+            color: var(--text-secondary, #A8BFDA);
+        }
+        [data-theme="dark"] .topbar-notif-btn:hover,
+        [data-theme="dark"] .topbar-notif-btn.is-active {
+            background: var(--color-accent, #4A9EFF);
+            border-color: var(--color-accent, #4A9EFF);
+            color: #FFFFFF;
+        }
+        .notif-dot-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #EF4444;
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            border: 2px solid var(--bg-header, #FFFFFF);
+            box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
+            display: none;
+            pointer-events: none;
+        }
+        .notif-dot-badge.is-visible {
+            display: inline-block;
+        }
+        .sidebar-notif-count {
+            margin-left: auto;
+            min-width: 20px;
+            height: 18px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #EF4444;
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            display: none;
+        }
+        .sidebar-notif-count.is-visible {
+            display: inline-block;
+        }
     </style>
 </head>
 
@@ -315,6 +394,14 @@
                         <span class="nav-icon">＋</span>
                         <span class="nav-label" data-i18n="nav_insert_equipment_cbm">Insert Asset CBM</span>
                     </a>
+                    <a href="{{ route('repair-submissions.index') }}"
+                        class="sidebar-nav-item {{ request()->routeIs('repair-submissions.*') ? 'active' : '' }}"
+                        id="nav-repair-submissions">
+                        <span class="nav-icon">✉</span>
+                        <span class="nav-label">Pengajuan Perbaikan</span>
+                        <span class="sidebar-notif-count {{ ($pendingRepairCount ?? 0) > 0 ? 'is-visible' : '' }}"
+                            data-repair-count-badge>{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
+                    </a>
                 @elseif ($isCbm)
                     {{-- Peran CBM: menuju halaman Upload Data CBM & Insert Asset CBM --}}
                     <a href="{{ route('cbm.upload.index') }}"
@@ -345,6 +432,18 @@
                         <span class="nav-icon">＋</span>
                         <span class="nav-label" data-i18n="nav_insert_equipment">Insert Equipment</span>
                     </a>
+                    @auth
+                        @if ($canReviewRepairs ?? false)
+                            <a href="{{ route('repair-submissions.index') }}"
+                                class="sidebar-nav-item {{ request()->routeIs('repair-submissions.*') ? 'active' : '' }}"
+                                id="nav-repair-submissions">
+                                <span class="nav-icon">✉</span>
+                                <span class="nav-label">Pengajuan Perbaikan</span>
+                                <span class="sidebar-notif-count {{ ($pendingRepairCount ?? 0) > 0 ? 'is-visible' : '' }}"
+                                    data-repair-count-badge>{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
+                            </a>
+                        @endif
+                    @endauth
                 @endif
 
                 <hr class="sidebar-divider">
@@ -424,6 +523,24 @@
                     </button>
 
                     @auth
+                        @if ($canReviewRepairs ?? false)
+                            <a href="{{ route('repair-submissions.index') }}"
+                                class="topbar-notif-btn {{ request()->routeIs('repair-submissions.*') ? 'is-active' : '' }}"
+                                id="topbar-repair-notif"
+                                title="Notifikasi Pengajuan Perbaikan"
+                                aria-label="Notifikasi Pengajuan Perbaikan">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                                <span class="notif-dot-badge {{ ($pendingRepairCount ?? 0) > 0 ? 'is-visible' : '' }}"
+                                    id="topbar-notif-badge"
+                                    data-repair-count-badge
+                                    aria-label="{{ ($pendingRepairCount ?? 0) }} pengajuan menunggu persetujuan">{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
+                            </a>
+                        @endif
                         {{-- Role badge + Tester role switcher + Logout --}}
                         @if ($isTesterAccount)
                             <form action="{{ route('role.switch') }}" method="POST" class="role-switcher-form" id="role-switcher-form">
@@ -1286,6 +1403,36 @@
                 });
             });
         })();
+
+        @if ($canReviewRepairs ?? false)
+        // ============================================================
+        // SO NOTIFICATION BADGE UPDATER & POLLING
+        // ============================================================
+        (function () {
+            window.SIGAP_UPDATE_NOTIF_BADGE = function (count) {
+                const n = Math.max(0, Number(count) || 0);
+                const text = n > 99 ? '99+' : String(n);
+                document.querySelectorAll('[data-repair-count-badge]').forEach(function (el) {
+                    el.textContent = text;
+                    el.classList.toggle('is-visible', n > 0);
+                    el.setAttribute('aria-label', n + ' pengajuan menunggu persetujuan');
+                });
+            };
+
+            const pollUrl = '{{ route('repair-submissions.pending-count') }}';
+            setInterval(function () {
+                if (document.hidden) { return; }
+                fetch(pollUrl, { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (data && typeof data.pending_count === 'number') {
+                            window.SIGAP_UPDATE_NOTIF_BADGE(data.pending_count);
+                        }
+                    })
+                    .catch(function () {});
+            }, 20000);
+        })();
+        @endif
     </script>
 
     @yield('scripts')

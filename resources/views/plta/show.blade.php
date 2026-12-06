@@ -360,35 +360,64 @@
                                             'oil_analysis' => $cbmStatusLegend['oil_analysis'][$cbmEq['oil_analysis']] ?? null,
                                             'dga' => $cbmStatusLegend['dga'][$cbmEq['dga']] ?? null,
                                         ] : [];
+                                        $isPendingRepair = $isPublicView && in_array($eq['assetnum'], $pendingRepairAssetnums ?? [], true);
+                                        $canProposeRepair = $isPublicView && $eq['status_operasi'] === 'Abnormal';
                                     @endphp
                                     <td class="equipment-detail-action">
-                                        <button type="button" class="equipment-detail-btn"
-                                            aria-label="Lihat detail {{ $eq['equipment'] }}"
-                                            title="Lihat detail {{ $eq['equipment'] }}"
-                                            data-assetnum="{{ $eq['assetnum'] }}"
-                                            data-equipment="{{ $eq['equipment'] }}"
-                                            data-status="{{ $eq['status_operasi'] }}"
-                                            data-report-date="{{ $eq['report_date'] }}"
-                                            data-duration="{{ $eq['durasi_hari'] }}"
-                                            data-so-status-class="{{ $statusSelectClass }}"
-                                            data-work-orders="{{ base64_encode(json_encode($eq['keterangan'], JSON_UNESCAPED_UNICODE)) }}"
-                                            data-thermograph="{{ $cbmParamText($cbmEq, 'thermograph') }}"
-                                            data-thermograph-color="{{ $cbmMeta['thermograph']['color'] ?? '#64748B' }}"
-                                            data-thermograph-label="{{ $cbmMeta['thermograph']['label'] ?? 'Belum tersedia' }}"
-                                            data-vibrasi="{{ $cbmParamText($cbmEq, 'vibrasi') }}"
-                                            data-vibrasi-color="{{ $cbmMeta['vibrasi']['color'] ?? '#64748B' }}"
-                                            data-vibrasi-label="{{ $cbmMeta['vibrasi']['label'] ?? 'Belum tersedia' }}"
-                                            data-oil-analysis="{{ $cbmParamText($cbmEq, 'oil_analysis') }}"
-                                            data-oil-analysis-color="{{ $cbmMeta['oil_analysis']['color'] ?? '#64748B' }}"
-                                            data-oil-analysis-label="{{ $cbmMeta['oil_analysis']['label'] ?? 'Belum tersedia' }}"
-                                            data-mca="{{ $cbmParamText($cbmEq, 'mca') }}"
-                                            data-pd="{{ $cbmParamText($cbmEq, 'pd') }}"
-                                            data-dga="{{ $cbmParamText($cbmEq, 'dga') }}"
-                                            data-dga-color="{{ $cbmMeta['dga']['color'] ?? '#64748B' }}"
-                                            data-dga-label="{{ $cbmMeta['dga']['label'] ?? 'Belum tersedia' }}">
-                                            <span class="equipment-detail-btn-icon" aria-hidden="true">↗</span>
-                                            <span>Lihat detail</span>
-                                        </button>
+                                        <div class="equipment-action-group">
+                                            <button type="button" class="equipment-detail-btn"
+                                                aria-label="Lihat detail {{ $eq['equipment'] }}"
+                                                title="Lihat detail {{ $eq['equipment'] }}"
+                                                data-assetnum="{{ $eq['assetnum'] }}"
+                                                data-equipment="{{ $eq['equipment'] }}"
+                                                data-status="{{ $eq['status_operasi'] }}"
+                                                data-report-date="{{ $eq['report_date'] }}"
+                                                data-duration="{{ $eq['durasi_hari'] }}"
+                                                data-so-status-class="{{ $statusSelectClass }}"
+                                                data-can-propose="{{ $canProposeRepair ? '1' : '0' }}"
+                                                data-is-pending-repair="{{ $isPendingRepair ? '1' : '0' }}"
+                                                data-submit-url="{{ route('repair-submissions.store', $eq['assetnum']) }}"
+                                                data-work-orders="{{ base64_encode(json_encode($eq['keterangan'], JSON_UNESCAPED_UNICODE)) }}"
+                                                data-thermograph="{{ $cbmParamText($cbmEq, 'thermograph') }}"
+                                                data-thermograph-color="{{ $cbmMeta['thermograph']['color'] ?? '#64748B' }}"
+                                                data-thermograph-label="{{ $cbmMeta['thermograph']['label'] ?? 'Belum tersedia' }}"
+                                                data-vibrasi="{{ $cbmParamText($cbmEq, 'vibrasi') }}"
+                                                data-vibrasi-color="{{ $cbmMeta['vibrasi']['color'] ?? '#64748B' }}"
+                                                data-vibrasi-label="{{ $cbmMeta['vibrasi']['label'] ?? 'Belum tersedia' }}"
+                                                data-oil-analysis="{{ $cbmParamText($cbmEq, 'oil_analysis') }}"
+                                                data-oil-analysis-color="{{ $cbmMeta['oil_analysis']['color'] ?? '#64748B' }}"
+                                                data-oil-analysis-label="{{ $cbmMeta['oil_analysis']['label'] ?? 'Belum tersedia' }}"
+                                                data-mca="{{ $cbmParamText($cbmEq, 'mca') }}"
+                                                data-pd="{{ $cbmParamText($cbmEq, 'pd') }}"
+                                                data-dga="{{ $cbmParamText($cbmEq, 'dga') }}"
+                                                data-dga-color="{{ $cbmMeta['dga']['color'] ?? '#64748B' }}"
+                                                data-dga-label="{{ $cbmMeta['dga']['label'] ?? 'Belum tersedia' }}">
+                                                <span class="equipment-detail-btn-icon" aria-hidden="true">↗</span>
+                                                <span>Lihat detail</span>
+                                            </button>
+
+                                            @if($canProposeRepair)
+                                                @if($isPendingRepair)
+                                                    <span class="repair-pending-pill"
+                                                        data-repair-trigger="{{ $eq['assetnum'] }}"
+                                                        title="Pengajuan perbaikan sedang menunggu verifikasi SO">
+                                                        ⏳ Menunggu SO
+                                                    </span>
+                                                @else
+                                                    <button type="button" class="repair-propose-btn"
+                                                        data-repair-trigger="{{ $eq['assetnum'] }}"
+                                                        data-assetnum="{{ $eq['assetnum'] }}"
+                                                        data-equipment="{{ $eq['equipment'] }}"
+                                                        data-plta="{{ $currentPlta['name'] }}"
+                                                        data-status="{{ $eq['status_operasi'] }}"
+                                                        data-submit-url="{{ route('repair-submissions.store', $eq['assetnum']) }}"
+                                                        title="Ajukan laporan perbaikan equipment kepada SO/CBM">
+                                                        <span aria-hidden="true">✎</span>
+                                                        <span>Ajukan Perbaikan</span>
+                                                    </button>
+                                                @endif
+                                            @endif
+                                        </div>
                                     </td>
                                 @endif
                             </tr>
@@ -452,6 +481,111 @@
                         <div><span>DGA</span><strong class="detail-cbm-badge" data-detail="dga">—</strong></div>
                     </div>
                 </section>
+
+                @if($isPublicView)
+                    <div class="equipment-detail-repair-footer" id="detail-repair-footer" hidden>
+                        <button type="button" class="repair-propose-btn repair-propose-btn-lg" id="detail-open-repair-btn">
+                            <span aria-hidden="true">✎</span>
+                            <span>Ajukan Perbaikan Equipment</span>
+                        </button>
+                        <span class="repair-pending-pill" id="detail-repair-pending-pill" hidden>
+                            ⏳ Pengajuan perbaikan menunggu verifikasi SO
+                        </span>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if($isPublicView)
+        {{-- Modal Form Pengajuan Perbaikan Equipment oleh Reviewer --}}
+        <div id="repair-submission-modal" class="equipment-detail-modal" hidden>
+            <div class="equipment-detail-dialog repair-submission-dialog" role="dialog" aria-modal="true" aria-labelledby="repair-modal-title">
+                <button type="button" class="equipment-detail-close" id="repair-modal-close" aria-label="Tutup form pengajuan">&times;</button>
+                <span class="equipment-detail-eyebrow">PENGAJUAN TINDAK LANJUT PERBAIKAN</span>
+                <h2 id="repair-modal-title">Form Pengajuan Perbaikan</h2>
+
+                <div class="repair-context-card">
+                    <div class="repair-context-item">
+                        <span>PLTA</span>
+                        <strong id="repair-ctx-plta">{{ $currentPlta['name'] }}</strong>
+                    </div>
+                    <div class="repair-context-item">
+                        <span>ASSETNUM</span>
+                        <strong id="repair-ctx-assetnum">—</strong>
+                    </div>
+                    <div class="repair-context-item">
+                        <span>Equipment</span>
+                        <strong id="repair-ctx-equipment">—</strong>
+                    </div>
+                    <div class="repair-context-item">
+                        <span>Status Awal</span>
+                        <strong class="detail-status-badge abnormal-select" id="repair-ctx-status">Abnormal</strong>
+                    </div>
+                </div>
+
+                <div id="repair-form-error" class="repair-form-alert" hidden role="alert"></div>
+
+                <form id="repair-submission-form" novalidate>
+                    <div class="repair-form-grid">
+                        <div class="repair-form-field">
+                            <label for="repair-submitted-by-name">Nama Penginput <span class="req">*</span></label>
+                            <input type="text" id="repair-submitted-by-name" name="submitted_by_name"
+                                class="form-control" maxlength="100" required
+                                placeholder="Masukkan nama lengkap Anda">
+                        </div>
+
+                        <div class="repair-form-field">
+                            <label for="repair-date">Tanggal Perbaikan <span class="req">*</span></label>
+                            <input type="date" id="repair-date" name="repair_date"
+                                class="form-control" required>
+                        </div>
+
+                        <div class="repair-form-field">
+                            <label for="repair-submitted-by-division">Bagian Penginput <span class="req">*</span></label>
+                            <select id="repair-submitted-by-division" name="submitted_by_division" class="form-control" required>
+                                <option value="">-- Pilih Bagian Penginput --</option>
+                                <option value="SO">SO (System Owner)</option>
+                                <option value="CBM">CBM (Condition Based Maintenance)</option>
+                            </select>
+                        </div>
+
+                        <div class="repair-form-field">
+                            <label for="repair-target-division">Ditujukan Kepada <span class="req">*</span></label>
+                            <select id="repair-target-division" name="target_division" class="form-control" required>
+                                <option value="">-- Pilih Bagian Tujuan --</option>
+                                <option value="SO">SO (System Owner)</option>
+                                <option value="CBM">CBM (Condition Based Maintenance)</option>
+                            </select>
+                        </div>
+
+                        <div class="repair-form-field repair-form-field-full">
+                            <label for="repair-proposed-status">Status yang Diajukan <span class="req">*</span></label>
+                            <select id="repair-proposed-status" name="proposed_status" class="form-control" required>
+                                <option value="Normal" selected>Normal</option>
+                                <option value="Abnormal">Abnormal</option>
+                            </select>
+                        </div>
+
+                        <div class="repair-form-field repair-form-field-full">
+                            <label for="repair-comment">Komentar / Deskripsi Perbaikan <span class="req">*</span></label>
+                            <textarea id="repair-comment" name="repair_comment" class="form-control repair-textarea"
+                                rows="4" maxlength="3000" required
+                                placeholder="Jelaskan kondisi equipment, tindakan perbaikan yang telah dilakukan, hasil pemeriksaan, serta informasi pendukung lainnya..."></textarea>
+                        </div>
+                    </div>
+
+                    <p class="repair-form-note">
+                        Pengajuan ini tidak langsung mengubah status equipment di sistem. Perubahan data hanya dilakukan setelah diverifikasi dan disetujui oleh SO.
+                    </p>
+
+                    <div class="repair-form-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="repair-cancel-btn">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="repair-submit-btn">
+                            Kirim Pengajuan
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif
@@ -771,6 +905,198 @@
         #status-toast.toast-error {
             background: #ef4444;
             color: #fff;
+        }
+
+        /* ============================================================
+           REVIEWER REPAIR SUBMISSION UI
+           ============================================================ */
+        .equipment-action-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .repair-propose-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 34px;
+            padding: 8px 12px;
+            border: 1px solid #F59E0B;
+            border-radius: 8px;
+            background: #FFFBEB;
+            color: #92400E;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+        }
+
+        .repair-propose-btn:hover {
+            background: #D97706;
+            border-color: #D97706;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+        .repair-propose-btn-lg {
+            min-height: 38px;
+            padding: 9px 16px;
+            font-size: 12.5px;
+        }
+
+        .repair-pending-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            min-height: 34px;
+            padding: 6px 11px;
+            border: 1px solid #FDE68A;
+            border-radius: 8px;
+            background: #FEF3C7;
+            color: #92400E;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .equipment-detail-repair-footer {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .equipment-detail-repair-footer[hidden] {
+            display: none;
+        }
+
+        .repair-submission-dialog {
+            width: min(640px, 100%);
+        }
+
+        .repair-context-card {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            border: 1px solid #E2E8F0;
+            background: #F8FAFC;
+        }
+
+        .repair-context-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .repair-context-item span {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #64748B;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .repair-context-item strong {
+            font-size: 12.5px;
+            color: #0F172A;
+            word-break: break-word;
+        }
+
+        .repair-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 14px;
+        }
+
+        .repair-form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .repair-form-field-full {
+            grid-column: 1 / -1;
+        }
+
+        .repair-form-field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .repair-form-field .req {
+            color: #DC2626;
+        }
+
+        .repair-submission-dialog .form-control {
+            background: #FFFFFF;
+            color: #0F172A;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .repair-submission-dialog .form-control:focus {
+            outline: none;
+            border-color: #0066CC;
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.14);
+        }
+
+        .repair-textarea {
+            resize: vertical;
+            min-height: 96px;
+            line-height: 1.5;
+        }
+
+        .repair-form-alert {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #FECACA;
+            background: #FEF2F2;
+            color: #991B1B;
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+
+        .repair-form-note {
+            margin: 14px 0 0;
+            padding: 9px 12px;
+            border-radius: 8px;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            color: #1E40AF;
+            font-size: 11.5px;
+            line-height: 1.5;
+        }
+
+        .repair-form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        @media (max-width: 600px) {
+            .repair-context-card,
+            .repair-form-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 
@@ -1104,6 +1430,26 @@
 
                     modal.hidden = false;
                     document.body.style.overflow = 'hidden';
+
+                    const repairFooter = document.getElementById('detail-repair-footer');
+                    const detailRepairBtn = document.getElementById('detail-open-repair-btn');
+                    const detailPendingPill = document.getElementById('detail-repair-pending-pill');
+                    if (repairFooter && detailRepairBtn && detailPendingPill) {
+                        const canPropose = button.dataset.canPropose === '1';
+                        const isPending = button.dataset.isPendingRepair === '1';
+                        if (canPropose) {
+                            repairFooter.hidden = false;
+                            detailRepairBtn.hidden = isPending;
+                            detailPendingPill.hidden = !isPending;
+                            detailRepairBtn.dataset.assetnum = button.dataset.assetnum || '';
+                            detailRepairBtn.dataset.equipment = button.dataset.equipment || '';
+                            detailRepairBtn.dataset.status = button.dataset.status || 'Abnormal';
+                            detailRepairBtn.dataset.submitUrl = button.dataset.submitUrl || '';
+                            detailRepairBtn.dataset.plta = @json($currentPlta['name']);
+                        } else {
+                            repairFooter.hidden = true;
+                        }
+                    }
                 });
             });
 
@@ -1113,6 +1459,167 @@
             });
             document.addEventListener('keydown', function (event) {
                 if (event.key === 'Escape' && !modal.hidden) { close(); }
+            });
+        })();
+
+        // ============================================================
+        // REVIEWER — MODAL PENGAJUAN PERBAIKAN EQUIPMENT
+        // ============================================================
+        (function () {
+            const modal = document.getElementById('repair-submission-modal');
+            const form = document.getElementById('repair-submission-form');
+            if (!modal || !form) { return; }
+
+            const detailModal = document.getElementById('equipment-detail-modal');
+            const closeBtn = document.getElementById('repair-modal-close');
+            const cancelBtn = document.getElementById('repair-cancel-btn');
+            const submitBtn = document.getElementById('repair-submit-btn');
+            const errorBox = document.getElementById('repair-form-error');
+            const ctxPlta = document.getElementById('repair-ctx-plta');
+            const ctxAssetnum = document.getElementById('repair-ctx-assetnum');
+            const ctxEquipment = document.getElementById('repair-ctx-equipment');
+            const ctxStatus = document.getElementById('repair-ctx-status');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+            let currentSubmitUrl = '';
+            let currentAssetnum = '';
+
+            function showError(msg) {
+                if (!errorBox) { return; }
+                errorBox.textContent = msg;
+                errorBox.hidden = false;
+            }
+
+            function clearError() {
+                if (!errorBox) { return; }
+                errorBox.textContent = '';
+                errorBox.hidden = true;
+            }
+
+            function openModal(trigger) {
+                if (detailModal && !detailModal.hidden) {
+                    detailModal.hidden = true;
+                }
+                clearError();
+                form.reset();
+                document.getElementById('repair-proposed-status').value = 'Normal';
+
+                currentSubmitUrl = trigger.dataset.submitUrl || '';
+                currentAssetnum = trigger.dataset.assetnum || '';
+
+                if (ctxPlta) { ctxPlta.textContent = trigger.dataset.plta || @json($currentPlta['name']); }
+                if (ctxAssetnum) { ctxAssetnum.textContent = currentAssetnum || '—'; }
+                if (ctxEquipment) { ctxEquipment.textContent = trigger.dataset.equipment || '—'; }
+                if (ctxStatus) { ctxStatus.textContent = trigger.dataset.status || 'Abnormal'; }
+
+                modal.hidden = false;
+                document.body.style.overflow = 'hidden';
+                const nameInput = document.getElementById('repair-submitted-by-name');
+                if (nameInput) { nameInput.focus(); }
+            }
+
+            function closeModal() {
+                modal.hidden = true;
+                document.body.style.overflow = '';
+            }
+
+            function markAssetAsPending(assetnum) {
+                document.querySelectorAll('.repair-propose-btn[data-repair-trigger="' + CSS.escape(assetnum) + '"]').forEach(function (btn) {
+                    const pill = document.createElement('span');
+                    pill.className = 'repair-pending-pill';
+                    pill.dataset.repairTrigger = assetnum;
+                    pill.title = 'Pengajuan perbaikan sedang menunggu verifikasi SO';
+                    pill.textContent = '⏳ Menunggu SO';
+                    btn.replaceWith(pill);
+                });
+                const detailBtn = document.querySelector('.equipment-detail-btn[data-assetnum="' + CSS.escape(assetnum) + '"]');
+                if (detailBtn) {
+                    detailBtn.dataset.isPendingRepair = '1';
+                }
+            }
+
+            document.querySelectorAll('.repair-propose-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    openModal(btn);
+                });
+            });
+
+            const detailOpenBtn = document.getElementById('detail-open-repair-btn');
+            if (detailOpenBtn) {
+                detailOpenBtn.addEventListener('click', function () {
+                    openModal(detailOpenBtn);
+                });
+            }
+
+            closeBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) { closeModal(); }
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !modal.hidden) { closeModal(); }
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearError();
+
+                if (!currentSubmitUrl) {
+                    showError('Endpoint pengajuan tidak valid.');
+                    return;
+                }
+
+                const payload = {
+                    submitted_by_name: document.getElementById('repair-submitted-by-name').value.trim(),
+                    submitted_by_division: document.getElementById('repair-submitted-by-division').value,
+                    target_division: document.getElementById('repair-target-division').value,
+                    repair_date: document.getElementById('repair-date').value,
+                    proposed_status: document.getElementById('repair-proposed-status').value,
+                    repair_comment: document.getElementById('repair-comment').value.trim(),
+                };
+
+                submitBtn.disabled = true;
+                const origLabel = submitBtn.textContent;
+                submitBtn.textContent = 'Mengirim...';
+
+                fetch(currentSubmitUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                })
+                .then(function (res) {
+                    return res.json().then(function (data) {
+                        return { ok: res.ok, status: res.status, data: data };
+                    });
+                })
+                .then(function (result) {
+                    if (!result.ok) {
+                        if (result.data && result.data.errors) {
+                            const firstErr = Object.values(result.data.errors).flat()[0];
+                            throw new Error(firstErr || result.data.message || 'Data pengajuan belum lengkap.');
+                        }
+                        throw new Error((result.data && result.data.message) || 'Gagal mengirim pengajuan.');
+                    }
+
+                    if (currentAssetnum) {
+                        markAssetAsPending(currentAssetnum);
+                    }
+                    closeModal();
+                    if (window.showStatusToast) {
+                        window.showStatusToast(result.data.message || 'Pengajuan berhasil dikirim.', 'success');
+                    }
+                })
+                .catch(function (err) {
+                    showError(err.message || 'Terjadi kesalahan saat mengirim pengajuan.');
+                })
+                .finally(function () {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = origLabel;
+                });
             });
         })();
     </script>

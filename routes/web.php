@@ -8,6 +8,7 @@ use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentStatusController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PltaController;
+use App\Http\Controllers\RepairSubmissionController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +62,11 @@ Route::get('/equipment-status', [EquipmentStatusController::class, 'index'])
 Route::get('/plta/{slug}', [PltaController::class, 'show'])
     ->name('plta.show');
 
+// PENGAJUAN PERBAIKAN EQUIPMENT OLEH REVIEWER (tanpa login)
+Route::post('/equipment/{assetnum}/repair-submissions', [RepairSubmissionController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('repair-submissions.store');
+
 // ================================
 // HALAMAN PROTECTED (butuh login — operasi write/edit/upload)
 // ================================
@@ -99,6 +105,14 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/equipment/{assetnum}/status', [EquipmentController::class, 'updateStatus'])
         ->name('equipment.update-status');
+
+    // NOTIFIKASI & APPROVAL PENGAJUAN PERBAIKAN (khusus SO / Tester)
+    Route::prefix('repair-submissions')->name('repair-submissions.')->group(function () {
+        Route::get('/', [RepairSubmissionController::class, 'index'])->name('index');
+        Route::get('/pending-count', [RepairSubmissionController::class, 'pendingCount'])->name('pending-count');
+        Route::post('/{submission}/approve', [RepairSubmissionController::class, 'approve'])->name('approve');
+        Route::post('/{submission}/decline', [RepairSubmissionController::class, 'decline'])->name('decline');
+    });
 
     // ASSET CBM (khusus peran CBM)
     Route::prefix('cbm/asset')->name('cbm.asset.')->group(function () {

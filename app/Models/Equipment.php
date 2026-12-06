@@ -37,6 +37,14 @@ class Equipment extends Model
     }
 
     /**
+     * @return HasMany<EquipmentRepairSubmission, $this>
+     */
+    public function repairSubmissions(): HasMany
+    {
+        return $this->hasMany(EquipmentRepairSubmission::class)->orderByDesc('created_at');
+    }
+
+    /**
      * Hitung status operasi yang ditampilkan berdasarkan:
      * 1. status_manual (override manual oleh SO/CBM) — prioritas tertinggi
      *    Nilai yang valid: 'normal', 'abnormal', 'not_ready'
