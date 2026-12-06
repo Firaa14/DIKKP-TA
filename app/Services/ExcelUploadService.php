@@ -303,6 +303,8 @@ class ExcelUploadService
 
                     if (!$equipment) {
                         $rowErrors[] = "ASSETNUM \"{$assetnum}\" tidak ditemukan dalam data master equipment.";
+                    } elseif ((int) $equipment->plta_id !== (int) $plta->id) {
+                        $rowErrors[] = "ASSETNUM \"{$assetnum}\" tidak terdaftar pada PLTA \"{$plta->nama_plta}\".";
                     } else {
                         $pltaName = $plta->nama_plta;
                         $pltasFound[$plta->nama_plta] = true;
@@ -409,21 +411,11 @@ class ExcelUploadService
 
             $pltaDistribution = [];
 
-            $equipmentIds = array_column($validRows, 'equipment_id');
+            // Reset penuh data WO lama agar unggahan file baru menggantikan file sebelumnya sepenuhnya.
+            // Kolom applied_wo_id pada equipment_repair_submissions menggunakan nullOnDelete() sehingga histori approval tetap utuh.
+            EquipmentWo::query()->delete();
 
-            // FIX: description ikut jadi bagian key, supaya WO sama tapi description beda
-            // tidak saling menimpa saat dicocokkan dengan data yang sudah ada di DB.
-            $existingWoMap = EquipmentWo::whereIn('equipment_id', $equipmentIds)
-                ->get()
-                ->keyBy(fn(EquipmentWo $wo) => $wo->equipment_id . '|' . $wo->no_wo . '|' . $wo->worktype . '|' . $wo->description)
-                ->all();
-
-            EquipmentWo::whereIn('equipment_id', $equipmentIds)
-                ->whereNotNull('status_manual')
-                ->update(['status_manual' => null]);
-
-            $toInsert = [];
-            $toUpdate = [];
+            $toInsertMap = [];
 
             foreach ($validRows as $row) {
                 $pltaName = $row['plta_name'];
@@ -440,9 +432,10 @@ class ExcelUploadService
                             $row['report_date']
                         )->startOfDay();
 
-                        $durasiHari = $reportDate->diffInDays(
-                            $uploadedAt->copy()->startOfDay()
-                        );
+                        $durasiHari = (int) abs($reportDate->diffInDays(
+                            $uploadedAt->copy()->startOfDay(),
+                            true
+                        ));
                     } catch (\Throwable $e) {
                         Log::warning('[IMPORT] Gagal hitung durasi_hari', [
                             'equipment_id' => $row['equipment_id'],
@@ -455,47 +448,36 @@ class ExcelUploadService
                     }
                 }
 
-                $data = [
+                $dedupKey = $row['equipment_id']
+                    . '|' . $row['no_wo']
+                    . '|' . $row['worktype']
+                    . '|' . mb_substr((string) $row['description'], 0, 191);
+
+                $toInsertMap[$dedupKey] = [
+                    'equipment_id' => $row['equipment_id'],
                     'no_wo' => $row['no_wo'],
                     'description' => $row['description'],
                     'worktype' => $row['worktype'],
                     'wo_status' => $row['wo_status'],
                     'status_otomatis' => $row['status_otomatis'],
-                    'status_manual' => null,  // reset override manual SO/CBM saat ada upload terbaru
+                    'status_manual' => null,
                     'report_date' => $reportDate,
                     'durasi_hari' => $durasiHari,
                     'uploaded_at' => $uploadedAt,
+                    'created_at' => $uploadedAt,
+                    'updated_at' => $uploadedAt,
                 ];
-
-                // FIX: description ikut dalam key pencocokan insert vs update
-                $rowKey = $row['equipment_id'] . '|' . $row['no_wo'] . '|' . $row['worktype'] . '|' . $row['description'];
-
-                if (isset($existingWoMap[$rowKey])) {
-                    $toUpdate[] = [
-                        $existingWoMap[$rowKey],
-                        $data,
-                    ];
-                } else {
-                    $toInsert[] = array_merge($data, [
-                        'equipment_id' => $row['equipment_id'],
-                        'status_manual' => null,
-                        'created_at' => $uploadedAt,
-                        'updated_at' => $uploadedAt,
-                    ]);
-                }
             }
 
-            if (!empty($toInsert)) {
-                DB::table('equipment_wo')->insert($toInsert);
-            }
+            $toInsert = array_values($toInsertMap);
 
-            foreach ($toUpdate as [$existingWo, $data]) {
-                $existingWo->update($data);
+            foreach (array_chunk($toInsert, 500) as $chunk) {
+                DB::table('equipment_wo')->insert($chunk);
             }
 
             $newCount = count($toInsert);
-            $updatedCount = count($toUpdate);
-            $imported = $newCount + $updatedCount;
+            $updatedCount = 0;
+            $imported = $newCount;
 
             $history = UploadHistory::create([
                 'user_id' => Auth::id(),

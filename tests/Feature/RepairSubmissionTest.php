@@ -7,6 +7,7 @@ use App\Models\EquipmentRepairSubmission;
 use App\Models\EquipmentWo;
 use App\Models\Plta;
 use App\Models\User;
+use App\Services\ExcelUploadService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -442,5 +443,340 @@ class RepairSubmissionTest extends TestCase
             ->postJson(route('repair-submissions.decline', $submission))
             ->assertStatus(409)
             ->assertJsonPath('error', 'This submission has already been processed (Approved).');
+    }
+
+    public function test_latest_so_operational_upload_overrides_previous_approval_and_preserves_history(): void
+    {
+        $ampelgading = Plta::create([
+            'nama_plta' => 'PLTA Ampelgading',
+            'kode_prefix' => 'BAMG',
+            'slug' => 'ampelgading',
+            'location' => 'Malang',
+            'capacity' => '10 MW',
+        ]);
+
+        $sengguruh = Plta::create([
+            'nama_plta' => 'PLTA Sengguruh',
+            'kode_prefix' => 'BSGR',
+            'slug' => 'sengguruh',
+            'location' => 'Malang',
+            'capacity' => '29 MW',
+        ]);
+
+        $targetEq = Equipment::create([
+            'plta_id' => $ampelgading->id,
+            'unit' => 'UNIT 1',
+            'system' => 'Turbine',
+            'equipment' => 'Main Inlet Valve',
+            'kks' => '10MKA01',
+            'assetnum' => 'BAMG000050',
+        ]);
+
+        $otherAmpelgadingEq = Equipment::create([
+            'plta_id' => $ampelgading->id,
+            'unit' => 'UNIT 1',
+            'system' => 'Cooling',
+            'equipment' => 'Cooling Pump',
+            'kks' => '10PGB01',
+            'assetnum' => 'BAMG000051',
+        ]);
+
+        $otherPltaEq = Equipment::create([
+            'plta_id' => $sengguruh->id,
+            'unit' => 'UNIT 1',
+            'system' => 'Generator',
+            'equipment' => 'Stator Winding',
+            'kks' => '10GEN01',
+            'assetnum' => 'BSGR010001',
+        ]);
+
+        EquipmentWo::create([
+            'equipment_id' => $otherAmpelgadingEq->id,
+            'no_wo' => 'WO-OTHER-1',
+            'description' => 'Normal operation',
+            'worktype' => 'PM',
+            'wo_status' => 'CLOSE',
+            'status_otomatis' => 'normal',
+            'report_date' => '2026-09-01',
+            'uploaded_at' => '2026-09-01 08:00:00',
+        ]);
+
+        EquipmentWo::create([
+            'equipment_id' => $otherPltaEq->id,
+            'no_wo' => 'WO-OTHER-2',
+            'description' => 'Normal operation',
+            'worktype' => 'PM',
+            'wo_status' => 'CLOSE',
+            'status_otomatis' => 'normal',
+            'report_date' => '2026-09-01',
+            'uploaded_at' => '2026-09-01 08:00:00',
+        ]);
+
+        $so = User::factory()->create(['role' => User::ROLE_SO]);
+        $excelService = app(ExcelUploadService::class);
+
+        try {
+            // ── SEPTEMBER: SO upload data operasional Abnormal untuk BAMG000050 ──
+            Carbon::setTestNow(Carbon::create(2026, 9, 10, 9, 0, 0, 'Asia/Jakarta'));
+            $this->actingAs($so);
+
+            $sepValidation = $excelService->validate([[
+                '_row_number' => '2',
+                'NO WO' => 'WO-SEP-050',
+                'DESCRIPTION' => 'Kebocoran oli hidrolik valve',
+                'WORKTYPE' => 'CM',
+                'STATUS' => 'INPRG',
+                'ASSETNUM' => 'BAMG000050',
+                'REPORTDATE' => '2026-09-09',
+            ]]);
+            $this->assertEmpty($sepValidation['errors']);
+            $excelService->commitProtected($sepValidation['valid'], 'sep_wo.xlsx', 1, 0);
+
+            $this->assertSame('Abnormal', $targetEq->fresh()->status_operasi);
+
+            // ── SEPTEMBER: Reviewer mengajukan perbaikan jadi Normal, SO Approve ──
+            Carbon::setTestNow(Carbon::create(2026, 9, 15, 11, 0, 0, 'Asia/Jakarta'));
+            auth()->logout();
+
+            $this->postJson(route('repair-submissions.store', 'BAMG000050'), [
+                'submitted_by_name' => 'Teknisi Ampelgading',
+                'submitted_by_division' => 'SO',
+                'target_division' => 'SO',
+                'repair_comment' => 'Seal valve sudah diganti dan tidak ada kebocoran.',
+                'repair_date' => '2026-09-14',
+                'proposed_status' => 'Normal',
+            ])->assertCreated();
+
+            $submission = EquipmentRepairSubmission::firstOrFail();
+
+            $this->actingAs($so);
+            $this->postJson(route('repair-submissions.approve', $submission))->assertOk();
+
+            $this->assertSame('Normal', $targetEq->fresh()->status_operasi);
+
+            // ── OKTOBER: SO upload data operasional baru Abnormal untuk BAMG000050 ──
+            Carbon::setTestNow(Carbon::create(2026, 10, 5, 10, 0, 0, 'Asia/Jakarta'));
+
+            $octValidation = $excelService->validate([[
+                '_row_number' => '2',
+                'NO WO' => 'WO-OKT-050',
+                'DESCRIPTION' => 'Tekanan aktuator turun saat beban puncak',
+                'WORKTYPE' => 'CM',
+                'STATUS' => 'APPR',
+                'ASSETNUM' => 'BAMG000050',
+                'REPORTDATE' => '2026-10-04',
+            ]]);
+            $this->assertEmpty($octValidation['errors']);
+            $excelService->commitProtected($octValidation['valid'], 'okt_wo.xlsx', 1, 0);
+
+            // Status BAMG000050 wajib mengikuti input operasional terbaru Oktober -> Abnormal
+            $freshTarget = $targetEq->fresh();
+            $this->assertSame('Abnormal', $freshTarget->status_operasi);
+
+            // Equipment lain & PLTA lain tidak terpengaruh
+            $this->assertSame('Normal', $otherAmpelgadingEq->fresh()->status_operasi);
+            $this->assertSame('Normal', $otherPltaEq->fresh()->status_operasi);
+
+            // Histori pengajuan & approval September tetap tersimpan utuh
+            $submission->refresh();
+            $this->assertSame('approved', $submission->decision_status);
+            $this->assertSame('Seal valve sudah diganti dan tidak ada kebocoran.', $submission->repair_comment);
+            $this->assertSame($so->id, $submission->reviewed_by);
+
+            // Halaman PLTA & Reviewer melihat status Abnormal terbaru dan bisa mengajukan perbaikan baru di Oktober
+            auth()->logout();
+            $pltaPage = $this->get(route('plta.show', 'ampelgading'));
+            $pltaPage->assertOk();
+            $pltaPage->assertSee('data-repair-trigger="BAMG000050"', false);
+
+            $this->postJson(route('repair-submissions.store', 'BAMG000050'), [
+                'submitted_by_name' => 'Reviewer Oktober',
+                'submitted_by_division' => 'SO',
+                'target_division' => 'SO',
+                'repair_comment' => 'Kalibrasi ulang aktuator selesai dilakukan.',
+                'repair_date' => '2026-10-06',
+                'proposed_status' => 'Normal',
+            ])->assertCreated();
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_latest_normal_upload_is_not_hijacked_by_older_abnormal_wo_or_stale_manual_status(): void
+    {
+        $ampelgading = Plta::create([
+            'nama_plta' => 'PLTA Ampelgading',
+            'kode_prefix' => 'BAMG',
+            'slug' => 'ampelgading',
+            'location' => 'Malang',
+            'capacity' => '10 MW',
+        ]);
+
+        $equipment = Equipment::create([
+            'plta_id' => $ampelgading->id,
+            'unit' => 'UNIT 1',
+            'system' => 'Turbine',
+            'equipment' => 'Governor Valve',
+            'kks' => '10GOV01',
+            'assetnum' => 'BAMG000055',
+        ]);
+
+        // Upload lama (September): Abnormal
+        EquipmentWo::create([
+            'equipment_id' => $equipment->id,
+            'no_wo' => 'WO-OLD',
+            'description' => 'Masalah lama September',
+            'worktype' => 'CM',
+            'wo_status' => 'INPRG',
+            'status_otomatis' => 'abnormal',
+            'status_manual' => 'normal',
+            'report_date' => '2026-09-01',
+            'uploaded_at' => '2026-09-10 08:00:00',
+        ]);
+
+        // Upload baru (Oktober): Normal (CLOSE), status_manual null — WO lama tidak boleh membajak status terbaru
+        EquipmentWo::create([
+            'equipment_id' => $equipment->id,
+            'no_wo' => 'WO-NEW',
+            'description' => 'Perbaikan selesai Oktober',
+            'worktype' => 'CM',
+            'wo_status' => 'CLOSE',
+            'status_otomatis' => 'normal',
+            'status_manual' => null,
+            'report_date' => '2026-10-05',
+            'uploaded_at' => '2026-10-05 08:00:00',
+        ]);
+
+        $this->assertSame('Normal', $equipment->fresh()->status_operasi);
+
+        // Jika upload lebih baru lagi (November) datang dengan status Abnormal, meski WO lama punya status_manual='normal', status menjadi Abnormal
+        EquipmentWo::create([
+            'equipment_id' => $equipment->id,
+            'no_wo' => 'WO-NOV',
+            'description' => 'Temuan baru November',
+            'worktype' => 'CM',
+            'wo_status' => 'APPR',
+            'status_otomatis' => 'abnormal',
+            'status_manual' => null,
+            'report_date' => '2026-11-01',
+            'uploaded_at' => '2026-11-01 08:00:00',
+        ]);
+
+        $this->assertSame('Abnormal', $equipment->fresh()->status_operasi);
+    }
+
+    public function test_second_excel_upload_replaces_old_wo_data_completely_without_duplicate_descriptions(): void
+    {
+        $sengguruh = Plta::create([
+            'nama_plta' => 'PLTA Sengguruh',
+            'kode_prefix' => 'BSGR',
+            'slug' => 'sengguruh',
+            'location' => 'Malang',
+            'capacity' => '29 MW',
+        ]);
+
+        $eq78 = Equipment::create([
+            'plta_id' => $sengguruh->id,
+            'unit' => 'UNIT 1',
+            'system' => 'Generator',
+            'equipment' => 'PT Generator #1 Sengguruh',
+            'kks' => '10GEN01',
+            'assetnum' => 'BSGR010078',
+        ]);
+
+        $eq79 = Equipment::create([
+            'plta_id' => $sengguruh->id,
+            'unit' => 'UNIT 1',
+            'system' => 'Turbine',
+            'equipment' => 'Valve #1 Sengguruh',
+            'kks' => '10TRB01',
+            'assetnum' => 'BSGR010079',
+        ]);
+
+        $so = User::factory()->create(['role' => User::ROLE_SO]);
+        $excelService = app(ExcelUploadService::class);
+
+        // 1. Upload pertama: BSGR010078 & BSGR010079 Abnormal
+        $this->actingAs($so);
+        $first = $excelService->validate([
+            [
+                '_row_number' => '2',
+                'NO WO' => 'WO-078',
+                'DESCRIPTION' => 'Pelaksanaan Assessment PT Generator #1 Sengguruh',
+                'WORKTYPE' => 'CM',
+                'STATUS' => 'INPRG',
+                'ASSETNUM' => 'BSGR010078',
+                'REPORTDATE' => '2026-11-01',
+            ],
+            [
+                '_row_number' => '3',
+                'NO WO' => 'WO-079',
+                'DESCRIPTION' => 'Temuan lama pada file pertama',
+                'WORKTYPE' => 'CM',
+                'STATUS' => 'APPR',
+                'ASSETNUM' => 'BSGR010079',
+                'REPORTDATE' => '2026-11-01',
+            ],
+        ]);
+        $excelService->commitProtected($first['valid'], 'upload_1.xlsx', 2, 0);
+
+        $this->assertSame('Abnormal', $eq78->fresh()->status_operasi);
+        $this->assertSame(1, $eq78->wos()->count());
+
+        // 2. Pengajuan Reviewer & Approval SO -> status Normal & deskripsi berubah jadi deskripsi manual
+        auth()->logout();
+        $this->postJson(route('repair-submissions.store', 'BSGR010078'), [
+            'submitted_by_name' => 'Reviewer Lapangan',
+            'submitted_by_division' => 'SO',
+            'target_division' => 'SO',
+            'repair_comment' => 'Deskripsi manual hasil perbaikan PT Generator #1',
+            'repair_date' => '2026-11-05',
+            'proposed_status' => 'Normal',
+        ])->assertCreated();
+
+        $submission = EquipmentRepairSubmission::firstOrFail();
+
+        $this->actingAs($so);
+        $this->postJson(route('repair-submissions.approve', $submission))->assertOk();
+        $this->assertSame('Normal', $eq78->fresh()->status_operasi);
+        $this->assertSame('Deskripsi manual hasil perbaikan PT Generator #1', $eq78->wos()->first()->description);
+
+        // 3. Upload kedua: hanya berisi BSGR010078 (Abnormal, deskripsi Pelaksanaan Assessment PT Generator #1 Sengguruh)
+        $second = $excelService->validate([
+            [
+                '_row_number' => '2',
+                'NO WO' => 'WO-078',
+                'DESCRIPTION' => 'Pelaksanaan Assessment PT Generator #1 Sengguruh',
+                'WORKTYPE' => 'CM',
+                'STATUS' => 'INPRG',
+                'ASSETNUM' => 'BSGR010078',
+                'REPORTDATE' => '2026-12-01',
+            ],
+        ]);
+        $excelService->commitProtected($second['valid'], 'upload_2.xlsx', 1, 0);
+
+        // Pastikan hanya ada 1 deskripsi sesuai file terbaru dan data file lama ter-reset sepenuhnya
+        $fresh78 = $eq78->fresh();
+        $this->assertSame('Abnormal', $fresh78->status_operasi);
+        $this->assertSame(1, $fresh78->wos()->count());
+        $this->assertSame('Pelaksanaan Assessment PT Generator #1 Sengguruh', $fresh78->wos()->first()->description);
+        $this->assertNull($fresh78->wos()->first()->status_manual);
+
+        // Equipment dari file pertama yang tidak ada di file kedua ikut ter-reset
+        $fresh79 = $eq79->fresh();
+        $this->assertSame(0, $fresh79->wos()->count());
+        $this->assertSame('Normal', $fresh79->status_operasi);
+
+        // Tampilan halaman PLTA Sengguruh hanya menampilkan 1 deskripsi terbaru (bukan 2)
+        $pltaPage = $this->get(route('plta.show', 'sengguruh'));
+        $pltaPage->assertOk();
+        $pltaPage->assertSee('Pelaksanaan Assessment PT Generator #1 Sengguruh');
+        $pltaPage->assertDontSee('Deskripsi manual hasil perbaikan PT Generator #1');
+        $pltaPage->assertDontSee('Temuan lama pada file pertama');
+
+        // Histori pengajuan & keputusan approval sebelumnya tetap tersimpan
+        $submission->refresh();
+        $this->assertSame('approved', $submission->decision_status);
+        $this->assertSame('Deskripsi manual hasil perbaikan PT Generator #1', $submission->repair_comment);
     }
 }

@@ -33,7 +33,9 @@ class Equipment extends Model
      */
     public function wos(): HasMany
     {
-        return $this->hasMany(EquipmentWo::class)->orderByDesc('uploaded_at');
+        return $this->hasMany(EquipmentWo::class)
+            ->orderByDesc('uploaded_at')
+            ->orderByDesc('id');
     }
 
     /**
@@ -45,11 +47,13 @@ class Equipment extends Model
     }
 
     /**
-     * Hitung status operasi yang ditampilkan berdasarkan:
-     * 1. status_manual (override manual oleh SO/CBM) — prioritas tertinggi
+     * Hitung status operasi yang ditampilkan berdasarkan batch upload terbaru:
+     * 1. status_manual pada kelompok WO terbaru (override manual SO atau hasil Approval)
      *    Nilai yang valid: 'normal', 'abnormal', 'not_ready'
-     * 2. status_otomatis dari Excel (normal / abnormal)
+     * 2. status_otomatis pada kelompok WO terbaru dari Excel (normal / abnormal)
      * 3. Default: Normal
+     *
+     * WO lama dari batch upload sebelumnya tidak mengesampingkan data operasional terbaru.
      *
      * @return 'Normal'|'Abnormal'|'Not Ready'
      */
@@ -61,8 +65,26 @@ class Equipment extends Model
             return 'Normal';
         }
 
-        /** Cek apakah ada WO dengan status_manual yang di-set (override manual SO/CBM). */
-        $manualWo = $wos->first(fn($wo) => $wo->status_manual !== null);
+        $sortedWos = $wos->sortByDesc(
+            fn (EquipmentWo $wo): string => sprintf(
+                '%012d-%012d',
+                $wo->uploaded_at?->timestamp ?? 0,
+                $wo->id ?? 0
+            )
+        )->values();
+
+        $latestUploadedAt = $sortedWos
+            ->first(fn (EquipmentWo $wo): bool => $wo->uploaded_at !== null)
+            ?->uploaded_at;
+
+        $latestWos = $latestUploadedAt !== null
+            ? $sortedWos->filter(
+                fn (EquipmentWo $wo): bool => $wo->uploaded_at !== null && $wo->uploaded_at->equalTo($latestUploadedAt)
+            )
+            : $sortedWos;
+
+        /** Cek apakah ada status_manual yang aktif pada batch WO terbaru. */
+        $manualWo = $latestWos->first(fn (EquipmentWo $wo): bool => $wo->status_manual !== null);
 
         if ($manualWo !== null) {
             return match ($manualWo->status_manual) {
@@ -73,8 +95,8 @@ class Equipment extends Model
             };
         }
 
-        /** Fallback ke status otomatis dari data upload Excel. */
-        if ($wos->contains(fn($wo) => $wo->status_otomatis === 'abnormal')) {
+        /** Fallback ke status otomatis dari data upload Excel terbaru. */
+        if ($latestWos->contains(fn (EquipmentWo $wo): bool => $wo->status_otomatis === 'abnormal')) {
             return 'Abnormal';
         }
 
