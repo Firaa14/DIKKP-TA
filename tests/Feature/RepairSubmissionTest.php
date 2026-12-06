@@ -349,4 +349,98 @@ class RepairSubmissionTest extends TestCase
             'proposed_status' => 'Normal',
         ])->assertCreated();
     }
+
+    public function test_bilingual_i18n_keys_and_localized_api_responses_work_for_id_and_en(): void
+    {
+        [, $equipment] = $this->seedPltaWithEquipment('abnormal', 'BSGR010001');
+
+        // 1. Halaman PLTA untuk Reviewer mengandung atribut data-i18n & kamus ID/EN
+        $pltaPage = $this->get(route('plta.show', 'sengguruh'));
+        $pltaPage->assertOk();
+        $pltaPage->assertSee('data-i18n="repair_propose_btn"', false);
+        $pltaPage->assertSee('data-i18n="repair_modal_title"', false);
+        $pltaPage->assertSee('data-i18n="repair_label_submitter_name"', false);
+        $pltaPage->assertSee("repair_submit_success: 'Pengajuan Berhasil Dikirim'", false);
+        $pltaPage->assertSee("repair_submit_success: 'Submission Sent Successfully'", false);
+
+        // 2. Validasi error dalam Bahasa Inggris saat X-App-Locale = en
+        $enValidation = $this->withHeaders(['X-App-Locale' => 'en'])
+            ->postJson(route('repair-submissions.store', $equipment->assetnum), [
+                'submitted_by_name' => '',
+                'submitted_by_division' => '',
+                'target_division' => '',
+                'repair_comment' => '',
+                'repair_date' => '',
+                'proposed_status' => 'Normal',
+            ]);
+        $enValidation->assertUnprocessable()
+            ->assertJsonPath('errors.submitted_by_name.0', 'Submitter name is required.')
+            ->assertJsonPath('errors.repair_comment.0', 'Repair description is required.');
+
+        // 3. Validasi error dalam Bahasa Indonesia saat X-App-Locale = id
+        $idValidation = $this->withHeaders(['X-App-Locale' => 'id'])
+            ->postJson(route('repair-submissions.store', $equipment->assetnum), [
+                'submitted_by_name' => '',
+                'submitted_by_division' => '',
+                'target_division' => '',
+                'repair_comment' => '',
+                'repair_date' => '',
+                'proposed_status' => 'Normal',
+            ]);
+        $idValidation->assertUnprocessable()
+            ->assertJsonPath('errors.submitted_by_name.0', 'Nama penginput wajib diisi.')
+            ->assertJsonPath('errors.repair_comment.0', 'Deskripsi perbaikan wajib diisi.');
+
+        // 4. Submit sukses dalam Bahasa Inggris, lalu duplikat pending dalam Bahasa Inggris
+        $enCreate = $this->withHeaders(['X-App-Locale' => 'en'])
+            ->postJson(route('repair-submissions.store', $equipment->assetnum), [
+                'submitted_by_name' => 'Alex Pratama',
+                'submitted_by_division' => 'CBM',
+                'target_division' => 'SO',
+                'repair_comment' => 'Konten asli dari pengguna tetap utuh tanpa diterjemahkan.',
+                'repair_date' => '2026-12-05',
+                'proposed_status' => 'Normal',
+            ]);
+        $enCreate->assertCreated()
+            ->assertJsonPath('message', 'Submission sent successfully to SO and awaiting SO verification.');
+
+        $this->withHeaders(['X-App-Locale' => 'en'])
+            ->postJson(route('repair-submissions.store', $equipment->assetnum), [
+                'submitted_by_name' => 'Alex Pratama',
+                'submitted_by_division' => 'CBM',
+                'target_division' => 'SO',
+                'repair_comment' => 'Duplikat.',
+                'repair_date' => '2026-12-05',
+                'proposed_status' => 'Normal',
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'This equipment still has a pending repair submission awaiting SO decision.');
+
+        // 5. Halaman SO memuat atribut data-i18n, ISO timestamps, dan respons Approve/Decline berbahasa Inggris
+        $so = User::factory()->create(['role' => User::ROLE_SO]);
+        $this->actingAs($so);
+
+        $inbox = $this->get(route('repair-submissions.index'));
+        $inbox->assertOk();
+        $inbox->assertSee('data-i18n="repair_inbox_title"', false);
+        $inbox->assertSee('data-i18n="repair_tab_pending"', false);
+        $inbox->assertSee('data-i18n="repair_readonly_note"', false);
+        $inbox->assertSee('repair_date_iso', false);
+        $inbox->assertSee('submitted_at_iso', false);
+        $inbox->assertSee('Konten asli dari pengguna tetap utuh tanpa diterjemahkan.');
+
+        $submission = EquipmentRepairSubmission::firstOrFail();
+
+        $approveEn = $this->withHeaders(['X-App-Locale' => 'en'])
+            ->postJson(route('repair-submissions.approve', $submission));
+        $approveEn->assertOk()
+            ->assertJsonPath('message', 'Submission approved. Equipment status and details have been updated.')
+            ->assertJsonPath('submission.repair_comment', 'Konten asli dari pengguna tetap utuh tanpa diterjemahkan.')
+            ->assertJsonPath('submission.repair_date_iso', '2026-12-05');
+
+        $this->withHeaders(['X-App-Locale' => 'en'])
+            ->postJson(route('repair-submissions.decline', $submission))
+            ->assertStatus(409)
+            ->assertJsonPath('error', 'This submission has already been processed (Approved).');
+    }
 }

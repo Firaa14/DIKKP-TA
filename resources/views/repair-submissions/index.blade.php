@@ -2,11 +2,13 @@
 
 @section('title', 'Pengajuan Perbaikan Equipment')
 
-@section('page-title', 'Pengajuan Perbaikan Equipment')
+@section('page-title')
+    <span data-i18n="repair_page_title">Pengajuan Perbaikan Equipment</span>
+@endsection
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item">Pengajuan Perbaikan</li>
+    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}" data-i18n="nav_dashboard">Dashboard</a></li>
+    <li class="breadcrumb-item" data-i18n="nav_repair_submissions">Pengajuan Perbaikan</li>
 @endsection
 
 @push('styles')
@@ -81,7 +83,7 @@
     }
 
     .wa-target-select {
-        width: 108px;
+        width: 116px;
         height: 34px;
         padding: 0 8px;
         border-radius: 8px;
@@ -665,10 +667,10 @@
 @section('content')
     <div class="wa-inbox-shell" id="wa-inbox-app">
         {{-- Panel Kiri: Daftar Thread Pengajuan --}}
-        <aside class="wa-sidebar" aria-label="Daftar Pengajuan Perbaikan">
+        <aside class="wa-sidebar" aria-label="Submission Inbox">
             <div class="wa-sidebar-header">
                 <div class="wa-sidebar-title-row">
-                    <div class="wa-sidebar-title">Kotak Masuk Pengajuan</div>
+                    <div class="wa-sidebar-title" data-i18n="repair_inbox_title">Kotak Masuk Pengajuan</div>
                     <span class="wa-pending-summary" id="wa-pending-pill">
                         {{ $counts['pending'] }} Menunggu
                     </span>
@@ -676,26 +678,27 @@
 
                 <div class="wa-search-row">
                     <input type="text" id="wa-search" class="wa-search-input"
+                        data-i18n-placeholder="repair_search_placeholder"
                         placeholder="Cari PLTA, equipment, ASSETNUM, penginput...">
-                    <select id="wa-target-filter" class="wa-target-select" aria-label="Filter bagian tujuan">
-                        <option value="all">Semua Tujuan</option>
-                        <option value="SO">Tujuan: SO</option>
-                        <option value="CBM">Tujuan: CBM</option>
+                    <select id="wa-target-filter" class="wa-target-select" data-i18n-aria="repair_label_target_div" aria-label="Ditujukan Kepada">
+                        <option value="all" data-i18n="repair_filter_all_targets">Semua Tujuan</option>
+                        <option value="SO" data-i18n="repair_filter_target_so">Tujuan: SO</option>
+                        <option value="CBM" data-i18n="repair_filter_target_cbm">Tujuan: CBM</option>
                     </select>
                 </div>
 
                 <div class="wa-filter-tabs" role="tablist">
                     <button type="button" class="wa-filter-tab is-active" data-status-filter="all">
-                        Semua (<span data-count-tab="all">{{ $counts['all'] }}</span>)
+                        <span data-i18n="repair_tab_all">Semua</span> (<span data-count-tab="all">{{ $counts['all'] }}</span>)
                     </button>
                     <button type="button" class="wa-filter-tab" data-status-filter="pending">
-                        Menunggu (<span data-count-tab="pending">{{ $counts['pending'] }}</span>)
+                        <span data-i18n="repair_tab_pending">Menunggu Persetujuan</span> (<span data-count-tab="pending">{{ $counts['pending'] }}</span>)
                     </button>
                     <button type="button" class="wa-filter-tab" data-status-filter="approved">
-                        Approved (<span data-count-tab="approved">{{ $counts['approved'] }}</span>)
+                        <span data-i18n="repair_tab_approved">Disetujui</span> (<span data-count-tab="approved">{{ $counts['approved'] }}</span>)
                     </button>
                     <button type="button" class="wa-filter-tab" data-status-filter="declined">
-                        Declined (<span data-count-tab="declined">{{ $counts['declined'] }}</span>)
+                        <span data-i18n="repair_tab_declined">Ditolak</span> (<span data-count-tab="declined">{{ $counts['declined'] }}</span>)
                     </button>
                 </div>
             </div>
@@ -704,7 +707,7 @@
         </aside>
 
         {{-- Panel Kanan: Room Chat WhatsApp --}}
-        <section class="wa-chat-pane" aria-label="Detail Percakapan Pengajuan">
+        <section class="wa-chat-pane" aria-label="Submission Conversation">
             <div class="wa-chat-header" id="wa-chat-header" hidden>
                 <div class="wa-chat-header-info">
                     <h2 id="wa-chat-title">—</h2>
@@ -712,14 +715,14 @@
                 </div>
                 <div class="wa-chat-header-actions">
                     <span class="wa-status-pill" id="wa-chat-current-status">—</span>
-                    <a href="#" class="btn btn-secondary btn-sm" id="wa-chat-plta-link">Buka PLTA ↗</a>
+                    <a href="#" class="btn btn-secondary btn-sm" id="wa-chat-plta-link" data-i18n="repair_open_plta">Buka PLTA ↗</a>
                 </div>
             </div>
 
             <div class="wa-chat-messages" id="wa-chat-messages"></div>
 
-            <div class="wa-chat-readonly-note">
-                SO melakukan verifikasi melalui tombol <strong>Approve</strong> atau <strong>Decline</strong> pada masing-masing pengajuan. Pengajuan tidak dapat diedit atau dibalas secara manual.
+            <div class="wa-chat-readonly-note" data-i18n="repair_readonly_note">
+                SO melakukan verifikasi melalui tombol <strong>Setujui</strong> atau <strong>Tolak</strong> pada masing-masing pengajuan. Pengajuan tidak dapat diedit atau dibalas secara manual.
             </div>
         </section>
     </div>
@@ -727,11 +730,11 @@
     {{-- Modal Konfirmasi Approve / Decline --}}
     <div id="wa-confirm-modal" class="wa-confirm-modal" hidden>
         <div class="wa-confirm-card" role="dialog" aria-modal="true" aria-labelledby="wa-confirm-title">
-            <h3 id="wa-confirm-title">Konfirmasi Keputusan</h3>
+            <h3 id="wa-confirm-title">—</h3>
             <p id="wa-confirm-desc">—</p>
             <div class="wa-confirm-actions">
-                <button type="button" class="btn btn-secondary btn-sm" id="wa-confirm-cancel">Batal</button>
-                <button type="button" class="wa-btn-approve" id="wa-confirm-submit">Ya, Lanjutkan</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="wa-confirm-cancel" data-i18n="modal_cancel_btn">Batal</button>
+                <button type="button" class="wa-btn-approve" id="wa-confirm-submit">—</button>
             </div>
         </div>
     </div>
@@ -766,6 +769,54 @@
     let activeStatusFilter = 'all';
     let pendingAction = null;
 
+    function getLang() {
+        return window.SIGAP_GET_LANG ? window.SIGAP_GET_LANG() : (localStorage.getItem('sigap-lang') === 'en' ? 'en' : 'id');
+    }
+
+    function t(key) {
+        return window.SIGAP_T ? window.SIGAP_T(key) : key;
+    }
+
+    function fmt(key, vars) {
+        return window.SIGAP_FMT ? window.SIGAP_FMT(key, vars) : key;
+    }
+
+    function localeTag() {
+        return getLang() === 'en' ? 'en-US' : 'id-ID';
+    }
+
+    function formatDateOnly(isoDate, fallback) {
+        if (!isoDate) { return fallback || '—'; }
+        const parsed = new Date(isoDate + 'T00:00:00+07:00');
+        if (Number.isNaN(parsed.getTime())) { return fallback || '—'; }
+        return new Intl.DateTimeFormat(localeTag(), {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Jakarta'
+        }).format(parsed);
+    }
+
+    function formatDateTime(isoTimestamp, fallback) {
+        if (!isoTimestamp) { return fallback || '—'; }
+        const parsed = new Date(isoTimestamp);
+        if (Number.isNaN(parsed.getTime())) { return fallback || '—'; }
+        const formatted = new Intl.DateTimeFormat(localeTag(), {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Jakarta'
+        }).format(parsed);
+        return formatted + ' WIB';
+    }
+
+    function syncDocumentTitle() {
+        document.title = t('repair_page_title') + ' — DIKKP';
+    }
+
     function showToast(msg, type) {
         const toast = document.getElementById('wa-toast');
         if (!toast) { return; }
@@ -790,18 +841,18 @@
 
     function syncCountBadges() {
         let pending = 0, approved = 0, declined = 0, all = 0;
-        THREADS.forEach(function (t) {
-            t.messages.forEach(function (m) {
+        THREADS.forEach(function (tItem) {
+            tItem.messages.forEach(function (m) {
                 all++;
                 if (m.decision_status === 'pending') { pending++; }
                 else if (m.decision_status === 'approved') { approved++; }
                 else if (m.decision_status === 'declined') { declined++; }
             });
-            t.pending_count = t.messages.filter(function (m) { return m.decision_status === 'pending'; }).length;
-            t.has_pending = t.pending_count > 0;
-            const last = t.messages[t.messages.length - 1];
+            tItem.pending_count = tItem.messages.filter(function (m) { return m.decision_status === 'pending'; }).length;
+            tItem.has_pending = tItem.pending_count > 0;
+            const last = tItem.messages[tItem.messages.length - 1];
             if (last) {
-                t.latest_decision = last.decision_status;
+                tItem.latest_decision = last.decision_status;
             }
         });
 
@@ -816,7 +867,7 @@
         });
 
         if (pendingPill) {
-            pendingPill.textContent = pending + ' Menunggu';
+            pendingPill.textContent = fmt('repair_pending_badge', { n: pending });
         }
         if (window.SIGAP_UPDATE_NOTIF_BADGE) {
             window.SIGAP_UPDATE_NOTIF_BADGE(pending);
@@ -857,13 +908,18 @@
         if (visibleThreads.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'wa-empty-pane';
-            empty.innerHTML = '<div class="wa-empty-pane-icon">✉</div><div>Tidak ada pengajuan yang sesuai filter.</div>';
+            const icon = document.createElement('div');
+            icon.className = 'wa-empty-pane-icon';
+            icon.textContent = '✉';
+            const text = document.createElement('div');
+            text.textContent = THREADS.length === 0 ? t('repair_empty_list') : t('repair_empty_filtered');
+            empty.append(icon, text);
             threadListEl.appendChild(empty);
             renderChatPane(null);
             return;
         }
 
-        if (!visibleThreads.some(function (t) { return t.equipment_id === selectedEquipmentId; })) {
+        if (!visibleThreads.some(function (th) { return th.equipment_id === selectedEquipmentId; })) {
             selectedEquipmentId = visibleThreads[0].equipment_id;
         }
 
@@ -891,7 +947,7 @@
             eqName.textContent = thread.equipment_name;
             const time = document.createElement('div');
             time.className = 'wa-thread-time';
-            time.textContent = thread.latest_time_label;
+            time.textContent = formatDateTime(thread.latest_at_iso, thread.latest_time_label);
             top.append(eqName, time);
 
             const sub = document.createElement('div');
@@ -908,18 +964,18 @@
             const statusBadge = document.createElement('span');
             if (thread.has_pending) {
                 statusBadge.className = 'wa-mini-badge pending';
-                statusBadge.textContent = thread.pending_count + ' Pending';
+                statusBadge.textContent = fmt('repair_thread_pending_count', { n: thread.pending_count });
             } else if (thread.latest_decision === 'approved') {
                 statusBadge.className = 'wa-mini-badge approved';
-                statusBadge.textContent = 'Approved';
+                statusBadge.textContent = t('repair_status_approved_pill');
             } else {
                 statusBadge.className = 'wa-mini-badge declined';
-                statusBadge.textContent = 'Declined';
+                statusBadge.textContent = t('repair_status_declined_pill');
             }
 
             const targetBadge = document.createElement('span');
             targetBadge.className = 'wa-mini-badge target';
-            targetBadge.textContent = 'Tujuan: ' + thread.latest_target;
+            targetBadge.textContent = fmt('repair_target_short', { target: thread.latest_target });
 
             badges.append(statusBadge, targetBadge);
             body.append(top, sub, preview, badges);
@@ -933,7 +989,7 @@
             threadListEl.appendChild(btn);
         });
 
-        const currentThread = visibleThreads.find(function (t) { return t.equipment_id === selectedEquipmentId; }) || null;
+        const currentThread = visibleThreads.find(function (th) { return th.equipment_id === selectedEquipmentId; }) || null;
         renderChatPane(currentThread);
     }
 
@@ -944,7 +1000,15 @@
             chatHeaderEl.hidden = true;
             const empty = document.createElement('div');
             empty.className = 'wa-empty-pane';
-            empty.innerHTML = '<div class="wa-empty-pane-icon">💬</div><div><strong>Belum ada pengajuan dipilih</strong><br>Pilih salah satu pengajuan di daftar sebelah kiri untuk melihat detail percakapan dan melakukan verifikasi.</div>';
+            const icon = document.createElement('div');
+            icon.className = 'wa-empty-pane-icon';
+            icon.textContent = '💬';
+            const title = document.createElement('strong');
+            title.textContent = THREADS.length === 0 ? t('repair_empty_list') : t('repair_empty_pane_title');
+            const br = document.createElement('br');
+            const desc = document.createElement('span');
+            desc.textContent = t('repair_empty_pane_desc');
+            empty.append(icon, title, br, desc);
             chatMessagesEl.appendChild(empty);
             return;
         }
@@ -953,7 +1017,7 @@
         chatTitleEl.textContent = thread.equipment_name + ' (' + thread.assetnum + ')';
         chatSubtitleEl.textContent = thread.plta_name + ' • Unit: ' + thread.unit + ' • System: ' + thread.system;
         chatStatusEl.className = 'wa-status-pill ' + statusPillClass(thread.current_status);
-        chatStatusEl.textContent = 'Status Saat Ini: ' + thread.current_status;
+        chatStatusEl.textContent = fmt('repair_current_status', { status: thread.current_status });
         if (thread.plta_slug) {
             chatPltaLinkEl.href = '/plta/' + encodeURIComponent(thread.plta_slug);
             chatPltaLinkEl.hidden = false;
@@ -963,7 +1027,7 @@
 
         const divider = document.createElement('div');
         divider.className = 'wa-date-divider';
-        divider.textContent = 'Riwayat Pengajuan Perbaikan (' + thread.messages.length + ')';
+        divider.textContent = fmt('repair_history_divider', { n: thread.messages.length });
         chatMessagesEl.appendChild(divider);
 
         const target = targetFilter.value;
@@ -993,19 +1057,19 @@
 
             const divTag = document.createElement('span');
             divTag.className = 'wa-div-tag';
-            divTag.textContent = 'Bagian: ' + msg.submitted_by_division;
+            divTag.textContent = fmt('repair_sender_div_badge', { div: msg.submitted_by_division });
 
             const targetTag = document.createElement('span');
             targetTag.className = 'wa-target-tag';
-            targetTag.textContent = '→ Ditujukan: ' + msg.target_division;
+            targetTag.textContent = fmt('repair_target_div_badge', { div: msg.target_division });
 
             senderIdent.append(senderName, divTag, targetTag);
 
             const decisionPill = document.createElement('span');
             decisionPill.className = 'wa-mini-badge ' + msg.decision_status;
             decisionPill.textContent = msg.decision_status === 'pending'
-                ? 'Menunggu Keputusan'
-                : (msg.decision_status === 'approved' ? 'Approved' : 'Declined');
+                ? t('repair_status_pending_pill')
+                : (msg.decision_status === 'approved' ? t('repair_status_approved_pill') : t('repair_status_declined_pill'));
 
             senderRow.append(senderIdent, decisionPill);
 
@@ -1028,9 +1092,9 @@
                 metaGrid.appendChild(cell);
             }
 
-            addMetaCell('PLTA', msg.plta_name);
-            addMetaCell('Equipment', msg.equipment_name + ' (' + msg.assetnum + ')');
-            addMetaCell('Tanggal Perbaikan', msg.repair_date);
+            addMetaCell(t('repair_meta_plta'), msg.plta_name);
+            addMetaCell(t('repair_meta_equipment'), msg.equipment_name + ' (' + msg.assetnum + ')');
+            addMetaCell(t('repair_meta_repair_date'), formatDateOnly(msg.repair_date_iso, msg.repair_date));
 
             const statusFlow = document.createElement('span');
             statusFlow.className = 'wa-status-flow';
@@ -1043,9 +1107,9 @@
             propPill.className = 'wa-status-pill ' + statusPillClass(msg.proposed_status);
             propPill.textContent = msg.proposed_status;
             statusFlow.append(initPill, arrow, propPill);
-            addMetaCell('Perubahan Status', statusFlow);
+            addMetaCell(t('repair_meta_status_change'), statusFlow);
 
-            // Comment
+            // Comment (original user content preserved untranslated)
             const commentBox = document.createElement('div');
             commentBox.className = 'wa-comment-box';
             commentBox.textContent = msg.repair_comment;
@@ -1054,7 +1118,9 @@
             const footer = document.createElement('div');
             footer.className = 'wa-bubble-footer';
             const receivedTime = document.createElement('span');
-            receivedTime.textContent = 'Diterima sistem: ' + msg.submitted_at;
+            receivedTime.textContent = fmt('repair_received_at', {
+                time: formatDateTime(msg.submitted_at_iso, msg.submitted_at)
+            });
             const idRef = document.createElement('span');
             idRef.textContent = 'ID #' + msg.id;
             footer.append(receivedTime, idRef);
@@ -1069,7 +1135,7 @@
                 const approveBtn = document.createElement('button');
                 approveBtn.type = 'button';
                 approveBtn.className = 'wa-btn-approve';
-                approveBtn.textContent = '✓ Approve';
+                approveBtn.textContent = t('repair_btn_approve');
                 approveBtn.addEventListener('click', function () {
                     openConfirmModal('approve', thread, msg);
                 });
@@ -1077,7 +1143,7 @@
                 const declineBtn = document.createElement('button');
                 declineBtn.type = 'button';
                 declineBtn.className = 'wa-btn-decline';
-                declineBtn.textContent = '✕ Decline';
+                declineBtn.textContent = t('repair_btn_decline');
                 declineBtn.addEventListener('click', function () {
                     openConfirmModal('decline', thread, msg);
                 });
@@ -1095,11 +1161,14 @@
                 const outTitle = document.createElement('div');
                 outTitle.className = 'wa-bubble-out-title';
                 outTitle.textContent = msg.decision_status === 'approved'
-                    ? '✓ Approved — Data equipment diperbarui ke status ' + msg.proposed_status
-                    : '✕ Declined — Kondisi utama equipment tidak diubah';
+                    ? fmt('repair_out_approved', { status: msg.proposed_status })
+                    : t('repair_out_declined');
                 const outMeta = document.createElement('div');
                 outMeta.className = 'wa-bubble-out-meta';
-                outMeta.textContent = 'Diproses oleh: ' + (msg.reviewer_email || 'SO') + ' • ' + (msg.reviewed_at || '—');
+                outMeta.textContent = fmt('repair_processed_by', {
+                    actor: msg.reviewer_email || 'SO',
+                    time: formatDateTime(msg.reviewed_at_iso, msg.reviewed_at)
+                });
                 out.append(outTitle, outMeta);
                 pair.appendChild(out);
             }
@@ -1113,19 +1182,23 @@
     function openConfirmModal(action, thread, msg) {
         pendingAction = { action: action, thread: thread, msg: msg };
         if (action === 'approve') {
-            confirmTitle.textContent = 'Konfirmasi Approve Pengajuan #' + msg.id;
-            confirmDesc.textContent = 'Setujui pengajuan dari ' + msg.submitted_by_name +
-                '? Status ' + msg.equipment_name + ' (' + msg.assetnum + ') akan diperbarui dari ' +
-                msg.initial_status + ' menjadi ' + msg.proposed_status +
-                ', deskripsi perbaikan akan disimpan ke detail WO, dan Tanggal Report diperbarui ke tanggal pengajuan diterima.';
+            confirmTitle.textContent = fmt('repair_confirm_approve_title', { id: msg.id });
+            confirmDesc.textContent = fmt('repair_confirm_approve_desc', {
+                name: msg.submitted_by_name,
+                equipment: msg.equipment_name,
+                assetnum: msg.assetnum,
+                initial: msg.initial_status,
+                proposed: msg.proposed_status
+            });
             confirmSubmit.className = 'wa-btn-approve';
-            confirmSubmit.textContent = '✓ Ya, Approve';
+            confirmSubmit.textContent = t('repair_confirm_approve_btn');
         } else {
-            confirmTitle.textContent = 'Konfirmasi Decline Pengajuan #' + msg.id;
-            confirmDesc.textContent = 'Tolak pengajuan dari ' + msg.submitted_by_name +
-                '? Status, deskripsi, dan tanggal report equipment pada database utama tidak akan berubah, dan pengajuan tetap tersimpan sebagai riwayat Declined.';
+            confirmTitle.textContent = fmt('repair_confirm_decline_title', { id: msg.id });
+            confirmDesc.textContent = fmt('repair_confirm_decline_desc', {
+                name: msg.submitted_by_name
+            });
             confirmSubmit.className = 'wa-btn-decline';
-            confirmSubmit.textContent = '✕ Ya, Decline';
+            confirmSubmit.textContent = t('repair_confirm_decline_btn');
         }
         confirmModal.hidden = false;
     }
@@ -1153,6 +1226,7 @@
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
+                'X-App-Locale': getLang(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({}),
@@ -1164,7 +1238,7 @@
         })
         .then(function (result) {
             if (!result.ok) {
-                throw new Error(result.data.error || result.data.message || 'Gagal memproses pengajuan.');
+                throw new Error(result.data.error || result.data.message || t('repair_toast_process_failed'));
             }
 
             const updated = result.data.submission;
@@ -1179,11 +1253,11 @@
             syncCountBadges();
             renderThreadList();
             closeConfirmModal();
-            showToast(result.data.message || 'Keputusan berhasil disimpan.', 'success');
+            showToast(result.data.message || t('repair_toast_processed'), 'success');
         })
         .catch(function (err) {
             closeConfirmModal();
-            showToast(err.message || 'Terjadi kesalahan saat memproses pengajuan.', 'error');
+            showToast(err.message || t('repair_toast_process_error'), 'error');
         })
         .finally(function () {
             confirmSubmit.disabled = false;
@@ -1193,7 +1267,7 @@
 
     document.querySelectorAll('.wa-filter-tab').forEach(function (tab) {
         tab.addEventListener('click', function () {
-            document.querySelectorAll('.wa-filter-tab').forEach(function (t) { t.classList.remove('is-active'); });
+            document.querySelectorAll('.wa-filter-tab').forEach(function (tItem) { tItem.classList.remove('is-active'); });
             tab.classList.add('is-active');
             activeStatusFilter = tab.dataset.statusFilter || 'all';
             renderThreadList();
@@ -1203,6 +1277,16 @@
     searchInput.addEventListener('input', renderThreadList);
     targetFilter.addEventListener('change', renderThreadList);
 
+    document.addEventListener('sigap:langchange', function () {
+        syncDocumentTitle();
+        syncCountBadges();
+        renderThreadList();
+        if (!confirmModal.hidden && pendingAction) {
+            openConfirmModal(pendingAction.action, pendingAction.thread, pendingAction.msg);
+        }
+    });
+
+    syncDocumentTitle();
     syncCountBadges();
     renderThreadList();
 })();

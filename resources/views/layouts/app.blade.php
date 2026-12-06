@@ -398,9 +398,9 @@
                         class="sidebar-nav-item {{ request()->routeIs('repair-submissions.*') ? 'active' : '' }}"
                         id="nav-repair-submissions">
                         <span class="nav-icon">✉</span>
-                        <span class="nav-label">Pengajuan Perbaikan</span>
+                        <span class="nav-label" data-i18n="nav_repair_submissions">Pengajuan Perbaikan</span>
                         <span class="sidebar-notif-count {{ ($pendingRepairCount ?? 0) > 0 ? 'is-visible' : '' }}"
-                            data-repair-count-badge>{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
+                            data-repair-count-badge data-count="{{ $pendingRepairCount ?? 0 }}">{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
                     </a>
                 @elseif ($isCbm)
                     {{-- Peran CBM: menuju halaman Upload Data CBM & Insert Asset CBM --}}
@@ -438,9 +438,9 @@
                                 class="sidebar-nav-item {{ request()->routeIs('repair-submissions.*') ? 'active' : '' }}"
                                 id="nav-repair-submissions">
                                 <span class="nav-icon">✉</span>
-                                <span class="nav-label">Pengajuan Perbaikan</span>
+                                <span class="nav-label" data-i18n="nav_repair_submissions">Pengajuan Perbaikan</span>
                                 <span class="sidebar-notif-count {{ ($pendingRepairCount ?? 0) > 0 ? 'is-visible' : '' }}"
-                                    data-repair-count-badge>{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
+                                    data-repair-count-badge data-count="{{ $pendingRepairCount ?? 0 }}">{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
                             </a>
                         @endif
                     @endauth
@@ -527,6 +527,7 @@
                             <a href="{{ route('repair-submissions.index') }}"
                                 class="topbar-notif-btn {{ request()->routeIs('repair-submissions.*') ? 'is-active' : '' }}"
                                 id="topbar-repair-notif"
+                                data-i18n-title="notif_repair_title"
                                 title="Notifikasi Pengajuan Perbaikan"
                                 aria-label="Notifikasi Pengajuan Perbaikan">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
@@ -538,6 +539,7 @@
                                 <span class="notif-dot-badge {{ ($pendingRepairCount ?? 0) > 0 ? 'is-visible' : '' }}"
                                     id="topbar-notif-badge"
                                     data-repair-count-badge
+                                    data-count="{{ $pendingRepairCount ?? 0 }}"
                                     aria-label="{{ ($pendingRepairCount ?? 0) }} pengajuan menunggu persetujuan">{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
                             </a>
                         @endif
@@ -670,6 +672,7 @@
                 nav_upload_cbm: 'Upload Data CBM',
                 nav_insert_equipment: 'Insert Equipment',
                 nav_insert_equipment_cbm: 'Insert Asset CBM',
+                nav_repair_submissions: 'Pengajuan Perbaikan',
                 nav_data_plta: 'Data PLTA',
                 sidebar_ui_prototype: 'UI Prototype',
                 aria_main_navigation: 'Navigasi Utama',
@@ -682,6 +685,8 @@
                 theme_dark: 'Aktifkan dark mode',
                 theme_light: 'Aktifkan light mode',
                 lang_switch: 'Ganti ke Bahasa Inggris',
+                notif_repair_title: 'Notifikasi Pengajuan Perbaikan',
+                notif_pending_aria: '{n} pengajuan menunggu persetujuan',
 
                 // Auth Modal
                 modal_close: 'Tutup',
@@ -888,6 +893,88 @@
                         <li>Klik Simpan asset.</li>
                     </ol>
                     <p>Insert hanya dipakai untuk menambah asset baru. Kalau asset sudah terdaftar, langsung saja Upload. 4 karakter pertama ASSETNUM adalah kode PLTA, jadi pastikan sesuai dengan PLTA yang dipilih. Parameter yang tidak dicentang tampil "-" di tabel PLTA.</p>`,
+
+                // Repair Submission & Approval (Reviewer -> SO)
+                repair_propose_btn: 'Ajukan Perbaikan',
+                repair_propose_btn_title: 'Ajukan laporan perbaikan equipment kepada SO/CBM',
+                repair_propose_detail_btn: 'Ajukan Perbaikan Equipment',
+                repair_waiting_so: '⏳ Menunggu SO',
+                repair_waiting_so_title: 'Pengajuan perbaikan sedang menunggu persetujuan SO',
+                repair_waiting_so_detail: '⏳ Pengajuan perbaikan sedang menunggu persetujuan SO',
+                repair_modal_close: 'Tutup form pengajuan',
+                repair_modal_eyebrow: 'PENGAJUAN TINDAK LANJUT PERBAIKAN',
+                repair_modal_title: 'Form Pengajuan Perbaikan',
+                repair_initial_status: 'Status Awal',
+                repair_label_submitter_name: 'Nama Penginput',
+                repair_ph_submitter_name: 'Masukkan nama lengkap Anda',
+                repair_label_repair_date: 'Tanggal Perbaikan',
+                repair_label_submitter_div: 'Bagian Penginput',
+                repair_opt_select_submitter_div: '-- Pilih Bagian Penginput --',
+                repair_label_target_div: 'Ditujukan Kepada',
+                repair_opt_select_target_div: '-- Pilih Bagian Tujuan --',
+                repair_label_proposed_status: 'Status yang Diajukan',
+                repair_label_comment: 'Deskripsi Perbaikan',
+                repair_ph_comment: 'Jelaskan kondisi equipment, tindakan perbaikan yang telah dilakukan, hasil pemeriksaan, serta informasi pendukung lainnya...',
+                repair_form_note: 'Pengajuan ini tidak langsung mengubah status equipment di sistem. Perubahan data hanya dilakukan setelah diverifikasi dan disetujui oleh SO.',
+                repair_submit_btn: 'Kirim Pengajuan',
+                repair_submitting: 'Mengirim...',
+                repair_submit_success: 'Pengajuan Berhasil Dikirim',
+                repair_err_invalid_endpoint: 'Endpoint pengajuan tidak valid.',
+                repair_err_incomplete: 'Data pengajuan belum lengkap atau tidak valid.',
+                repair_err_submit_failed: 'Gagal mengirim pengajuan.',
+                repair_err_generic: 'Terjadi kesalahan saat mengirim pengajuan.',
+                repair_val_name_required: 'Nama penginput wajib diisi (minimal 2 karakter).',
+                repair_val_date_required: 'Tanggal perbaikan wajib diisi.',
+                repair_val_sub_div_required: 'Bagian penginput wajib dipilih.',
+                repair_val_target_div_required: 'Ditujukan kepada wajib dipilih.',
+                repair_val_comment_required: 'Deskripsi perbaikan wajib diisi (minimal 5 karakter).',
+
+                // SO Inbox & Room Chat
+                repair_page_title: 'Pengajuan Perbaikan Equipment',
+                repair_inbox_title: 'Kotak Masuk Pengajuan',
+                repair_pending_badge: '{n} Menunggu',
+                repair_search_placeholder: 'Cari PLTA, equipment, ASSETNUM, penginput...',
+                repair_filter_all_targets: 'Semua Tujuan',
+                repair_filter_target_so: 'Tujuan: SO',
+                repair_filter_target_cbm: 'Tujuan: CBM',
+                repair_tab_all: 'Semua',
+                repair_tab_pending: 'Menunggu Persetujuan',
+                repair_tab_approved: 'Disetujui',
+                repair_tab_declined: 'Ditolak',
+                repair_open_plta: 'Buka PLTA ↗',
+                repair_readonly_note: 'SO melakukan verifikasi melalui tombol <strong>Setujui</strong> atau <strong>Tolak</strong> pada masing-masing pengajuan. Pengajuan tidak dapat diedit atau dibalas secara manual.',
+                repair_empty_list: 'Belum Ada Pengajuan',
+                repair_empty_filtered: 'Tidak ada pengajuan yang sesuai filter.',
+                repair_empty_pane_title: 'Belum Ada Pengajuan Dipilih',
+                repair_empty_pane_desc: 'Pilih salah satu pengajuan di daftar sebelah kiri untuk melihat detail percakapan dan melakukan verifikasi.',
+                repair_thread_pending_count: '{n} Menunggu',
+                repair_status_pending_pill: 'Menunggu Persetujuan',
+                repair_status_approved_pill: 'Disetujui',
+                repair_status_declined_pill: 'Ditolak',
+                repair_target_short: 'Tujuan: {target}',
+                repair_current_status: 'Status Saat Ini: {status}',
+                repair_history_divider: 'Riwayat Pengajuan Perbaikan ({n})',
+                repair_sender_div_badge: 'Bagian Penginput: {div}',
+                repair_target_div_badge: 'Ditujukan Kepada: {div}',
+                repair_meta_plta: 'PLTA',
+                repair_meta_equipment: 'Equipment',
+                repair_meta_repair_date: 'Tanggal Perbaikan',
+                repair_meta_status_change: 'Perubahan Status',
+                repair_received_at: 'Diterima sistem: {time}',
+                repair_btn_approve: '✓ Setujui',
+                repair_btn_decline: '✕ Tolak',
+                repair_out_approved: '✓ Disetujui — Data equipment diperbarui ke status {status}',
+                repair_out_declined: '✕ Ditolak — Kondisi utama equipment tidak diubah',
+                repair_processed_by: 'Diproses oleh: {actor} • {time}',
+                repair_confirm_approve_title: 'Konfirmasi Persetujuan Pengajuan #{id}',
+                repair_confirm_approve_desc: 'Setujui pengajuan dari {name}? Status {equipment} ({assetnum}) akan diperbarui dari {initial} menjadi {proposed}, deskripsi perbaikan akan disimpan ke detail WO, dan Tanggal Report diperbarui ke tanggal pengajuan diterima.',
+                repair_confirm_approve_btn: '✓ Ya, Setujui',
+                repair_confirm_decline_title: 'Konfirmasi Penolakan Pengajuan #{id}',
+                repair_confirm_decline_desc: 'Tolak pengajuan dari {name}? Status, deskripsi, dan tanggal report equipment pada database utama tidak akan berubah, dan pengajuan tetap tersimpan sebagai riwayat Ditolak.',
+                repair_confirm_decline_btn: '✕ Ya, Tolak',
+                repair_toast_process_failed: 'Gagal memproses pengajuan.',
+                repair_toast_process_error: 'Terjadi kesalahan saat memproses pengajuan.',
+                repair_toast_processed: 'Keputusan berhasil disimpan.',
             },
 
             en: {
@@ -898,6 +985,7 @@
                 nav_upload_cbm: 'Upload CBM Data',
                 nav_insert_equipment: 'Insert Equipment',
                 nav_insert_equipment_cbm: 'Insert Asset CBM',
+                nav_repair_submissions: 'Repair Submissions',
                 nav_data_plta: 'PLTA Data',
                 sidebar_ui_prototype: 'UI Prototype',
                 aria_main_navigation: 'Main Navigation',
@@ -910,6 +998,8 @@
                 theme_dark: 'Enable dark mode',
                 theme_light: 'Enable light mode',
                 lang_switch: 'Switch to Indonesian',
+                notif_repair_title: 'Repair Submission Notifications',
+                notif_pending_aria: '{n} submissions pending approval',
 
                 // Auth Modal
                 modal_close: 'Close',
@@ -1115,6 +1205,88 @@
                         <li>Click Save asset.</li>
                     </ol>
                     <p>Insert is only for adding a new asset. If the asset is already registered, go straight to Upload. The first 4 characters of ASSETNUM are the PLTA code, so make sure it matches the selected PLTA. Unticked parameters show "-" in the PLTA table.</p>`,
+
+                // Repair Submission & Approval (Reviewer -> SO)
+                repair_propose_btn: 'Submit Repair',
+                repair_propose_btn_title: 'Submit equipment repair report to SO/CBM',
+                repair_propose_detail_btn: 'Submit Equipment Repair',
+                repair_waiting_so: '⏳ Pending SO',
+                repair_waiting_so_title: 'Repair submission is pending SO approval',
+                repair_waiting_so_detail: '⏳ Repair submission is pending SO approval',
+                repair_modal_close: 'Close submission form',
+                repair_modal_eyebrow: 'REPAIR FOLLOW-UP SUBMISSION',
+                repair_modal_title: 'New Submission Form',
+                repair_initial_status: 'Initial Status',
+                repair_label_submitter_name: 'Submitter Name',
+                repair_ph_submitter_name: 'Enter your full name',
+                repair_label_repair_date: 'Repair Date',
+                repair_label_submitter_div: 'Submitting Department',
+                repair_opt_select_submitter_div: '-- Select Submitting Department --',
+                repair_label_target_div: 'Recipient Department',
+                repair_opt_select_target_div: '-- Select Recipient Department --',
+                repair_label_proposed_status: 'Proposed Status',
+                repair_label_comment: 'Repair Description',
+                repair_ph_comment: 'Describe the equipment condition, repair actions performed, inspection results, and other supporting details...',
+                repair_form_note: 'This submission does not immediately change the equipment status in the system. Data changes are only applied after verification and approval by SO.',
+                repair_submit_btn: 'Submit Request',
+                repair_submitting: 'Submitting...',
+                repair_submit_success: 'Submission Sent Successfully',
+                repair_err_invalid_endpoint: 'Invalid submission endpoint.',
+                repair_err_incomplete: 'Submission data is incomplete or invalid.',
+                repair_err_submit_failed: 'Failed to submit repair request.',
+                repair_err_generic: 'An error occurred while submitting the request.',
+                repair_val_name_required: 'Submitter name is required (minimum 2 characters).',
+                repair_val_date_required: 'Repair date is required.',
+                repair_val_sub_div_required: 'Submitting department is required.',
+                repair_val_target_div_required: 'Recipient department is required.',
+                repair_val_comment_required: 'Repair description is required (minimum 5 characters).',
+
+                // SO Inbox & Room Chat
+                repair_page_title: 'Equipment Repair Submissions',
+                repair_inbox_title: 'New Submissions Inbox',
+                repair_pending_badge: '{n} Pending',
+                repair_search_placeholder: 'Search PLTA, equipment, ASSETNUM, submitter...',
+                repair_filter_all_targets: 'All Recipients',
+                repair_filter_target_so: 'Recipient: SO',
+                repair_filter_target_cbm: 'Recipient: CBM',
+                repair_tab_all: 'All',
+                repair_tab_pending: 'Pending Approval',
+                repair_tab_approved: 'Approved',
+                repair_tab_declined: 'Declined',
+                repair_open_plta: 'Open PLTA ↗',
+                repair_readonly_note: 'SO verifies each submission using the <strong>Approve</strong> or <strong>Decline</strong> buttons. Submissions cannot be manually edited or replied to.',
+                repair_empty_list: 'No Submissions Yet',
+                repair_empty_filtered: 'No submissions match the selected filter.',
+                repair_empty_pane_title: 'No Submission Selected',
+                repair_empty_pane_desc: 'Select a submission from the left list to view conversation details and perform verification.',
+                repair_thread_pending_count: '{n} Pending',
+                repair_status_pending_pill: 'Pending Approval',
+                repair_status_approved_pill: 'Approved',
+                repair_status_declined_pill: 'Declined',
+                repair_target_short: 'Recipient: {target}',
+                repair_current_status: 'Current Status: {status}',
+                repair_history_divider: 'Repair Submission History ({n})',
+                repair_sender_div_badge: 'Submitting Dept: {div}',
+                repair_target_div_badge: 'Recipient Dept: {div}',
+                repair_meta_plta: 'PLTA',
+                repair_meta_equipment: 'Equipment',
+                repair_meta_repair_date: 'Repair Date',
+                repair_meta_status_change: 'Status Change',
+                repair_received_at: 'Received by system: {time}',
+                repair_btn_approve: '✓ Approve',
+                repair_btn_decline: '✕ Decline',
+                repair_out_approved: '✓ Approved — Equipment data updated to {status}',
+                repair_out_declined: '✕ Declined — Primary equipment status unchanged',
+                repair_processed_by: 'Processed by: {actor} • {time}',
+                repair_confirm_approve_title: 'Confirm Approval for Submission #{id}',
+                repair_confirm_approve_desc: 'Approve submission from {name}? Status of {equipment} ({assetnum}) will be updated from {initial} to {proposed}, the repair description will be saved to WO details, and Report Date will be updated to the submission received date.',
+                repair_confirm_approve_btn: '✓ Yes, Approve',
+                repair_confirm_decline_title: 'Confirm Decline for Submission #{id}',
+                repair_confirm_decline_desc: 'Decline submission from {name}? The equipment status, description, and report date in the main database will remain unchanged, and the submission will be archived as Declined.',
+                repair_confirm_decline_btn: '✕ Yes, Decline',
+                repair_toast_process_failed: 'Failed to process submission.',
+                repair_toast_process_error: 'An error occurred while processing the submission.',
+                repair_toast_processed: 'Decision saved successfully.',
             },
         };
 
@@ -1131,7 +1303,19 @@
                 return (window.SIGAP_I18N[lang] && window.SIGAP_I18N[lang][key]) || key;
             }
 
+            function fmt(key, vars) {
+                let str = t(key);
+                if (vars && typeof vars === 'object') {
+                    Object.keys(vars).forEach(function (k) {
+                        str = str.split('{' + k + '}').join(String(vars[k]));
+                    });
+                }
+                return str;
+            }
+
+            window.SIGAP_GET_LANG = getLang;
             window.SIGAP_T = t;
+            window.SIGAP_FMT = fmt;
 
             function applyLang(lang) {
                 // Update html attributes
@@ -1413,11 +1597,19 @@
                 const n = Math.max(0, Number(count) || 0);
                 const text = n > 99 ? '99+' : String(n);
                 document.querySelectorAll('[data-repair-count-badge]').forEach(function (el) {
+                    el.dataset.count = String(n);
                     el.textContent = text;
                     el.classList.toggle('is-visible', n > 0);
-                    el.setAttribute('aria-label', n + ' pengajuan menunggu persetujuan');
+                    el.setAttribute('aria-label', window.SIGAP_FMT('notif_pending_aria', { n: n }));
                 });
             };
+
+            document.addEventListener('sigap:langchange', function () {
+                document.querySelectorAll('[data-repair-count-badge]').forEach(function (el) {
+                    const n = Math.max(0, Number(el.dataset.count || el.textContent) || 0);
+                    el.setAttribute('aria-label', window.SIGAP_FMT('notif_pending_aria', { n: n }));
+                });
+            });
 
             const pollUrl = '{{ route('repair-submissions.pending-count') }}';
             setInterval(function () {

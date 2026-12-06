@@ -14,12 +14,60 @@ use Illuminate\View\View;
 
 class RepairSubmissionController extends Controller
 {
+    /** @var array<string, array<string, string>> */
+    private const MESSAGES = [
+        'id' => [
+            'submitted_by_name.required' => 'Nama penginput wajib diisi.',
+            'submitted_by_name.min' => 'Nama penginput minimal 2 karakter.',
+            'target_division.required' => 'Bagian tujuan pengajuan wajib dipilih.',
+            'target_division.in' => 'Bagian tujuan harus SO atau CBM.',
+            'submitted_by_division.required' => 'Bagian penginput wajib dipilih.',
+            'submitted_by_division.in' => 'Bagian penginput harus SO atau CBM.',
+            'repair_comment.required' => 'Deskripsi perbaikan wajib diisi.',
+            'repair_comment.min' => 'Deskripsi perbaikan minimal 5 karakter.',
+            'repair_date.required' => 'Tanggal perbaikan wajib diisi.',
+            'repair_date.date' => 'Format tanggal perbaikan tidak valid.',
+            'proposed_status.required' => 'Status yang diajukan wajib dipilih.',
+            'proposed_status.in' => 'Status yang diajukan harus Normal atau Abnormal.',
+            'only_abnormal' => 'Pengajuan perbaikan hanya dapat dibuat untuk equipment dengan status Abnormal.',
+            'duplicate_pending' => 'Equipment ini masih memiliki pengajuan perbaikan yang menunggu keputusan SO.',
+            'store_success' => 'Pengajuan berhasil dikirim ke bagian :division dan menunggu verifikasi SO.',
+            'already_processed' => 'Pengajuan ini sudah diproses sebelumnya (:status).',
+            'approve_success' => 'Pengajuan disetujui. Status dan detail equipment berhasil diperbarui.',
+            'decline_success' => 'Pengajuan ditolak. Kondisi equipment pada database utama tetap dipertahankan.',
+            'forbidden' => 'Akses ditolak. Fitur ini hanya tersedia untuk SO.',
+        ],
+        'en' => [
+            'submitted_by_name.required' => 'Submitter name is required.',
+            'submitted_by_name.min' => 'Submitter name must be at least 2 characters.',
+            'target_division.required' => 'Recipient department is required.',
+            'target_division.in' => 'Recipient department must be SO or CBM.',
+            'submitted_by_division.required' => 'Submitting department is required.',
+            'submitted_by_division.in' => 'Submitting department must be SO or CBM.',
+            'repair_comment.required' => 'Repair description is required.',
+            'repair_comment.min' => 'Repair description must be at least 5 characters.',
+            'repair_date.required' => 'Repair date is required.',
+            'repair_date.date' => 'Repair date format is invalid.',
+            'proposed_status.required' => 'Proposed status is required.',
+            'proposed_status.in' => 'Proposed status must be Normal or Abnormal.',
+            'only_abnormal' => 'Repair submissions can only be created for equipment with Abnormal status.',
+            'duplicate_pending' => 'This equipment still has a pending repair submission awaiting SO decision.',
+            'store_success' => 'Submission sent successfully to :division and awaiting SO verification.',
+            'already_processed' => 'This submission has already been processed (:status).',
+            'approve_success' => 'Submission approved. Equipment status and details have been updated.',
+            'decline_success' => 'Submission declined. Primary equipment data remains unchanged.',
+            'forbidden' => 'Access denied. This feature is only available for SO.',
+        ],
+    ];
+
     /**
      * Simpan pengajuan perbaikan dari Reviewer (tanpa login).
      * Tidak mengubah data utama equipment maupun equipment_wo.
      */
     public function store(Request $request, string $assetnum): JsonResponse
     {
+        $locale = $this->resolveLocale($request);
+
         $validated = $request->validate([
             'submitted_by_name' => ['required', 'string', 'min:2', 'max:100'],
             'target_division' => ['required', Rule::in(EquipmentRepairSubmission::DIVISIONS)],
@@ -28,18 +76,18 @@ class RepairSubmissionController extends Controller
             'repair_date' => ['required', 'date'],
             'proposed_status' => ['required', Rule::in(EquipmentRepairSubmission::PROPOSED_STATUSES)],
         ], [
-            'submitted_by_name.required' => 'Nama penginput wajib diisi.',
-            'submitted_by_name.min' => 'Nama penginput minimal 2 karakter.',
-            'target_division.required' => 'Bagian tujuan pengajuan wajib dipilih.',
-            'target_division.in' => 'Bagian tujuan harus SO atau CBM.',
-            'submitted_by_division.required' => 'Bagian penginput wajib dipilih.',
-            'submitted_by_division.in' => 'Bagian penginput harus SO atau CBM.',
-            'repair_comment.required' => 'Komentar/deskripsi perbaikan wajib diisi.',
-            'repair_comment.min' => 'Komentar/deskripsi perbaikan minimal 5 karakter.',
-            'repair_date.required' => 'Tanggal perbaikan wajib diisi.',
-            'repair_date.date' => 'Format tanggal perbaikan tidak valid.',
-            'proposed_status.required' => 'Status yang diajukan wajib dipilih.',
-            'proposed_status.in' => 'Status yang diajukan harus Normal atau Abnormal.',
+            'submitted_by_name.required' => $this->msg($locale, 'submitted_by_name.required'),
+            'submitted_by_name.min' => $this->msg($locale, 'submitted_by_name.min'),
+            'target_division.required' => $this->msg($locale, 'target_division.required'),
+            'target_division.in' => $this->msg($locale, 'target_division.in'),
+            'submitted_by_division.required' => $this->msg($locale, 'submitted_by_division.required'),
+            'submitted_by_division.in' => $this->msg($locale, 'submitted_by_division.in'),
+            'repair_comment.required' => $this->msg($locale, 'repair_comment.required'),
+            'repair_comment.min' => $this->msg($locale, 'repair_comment.min'),
+            'repair_date.required' => $this->msg($locale, 'repair_date.required'),
+            'repair_date.date' => $this->msg($locale, 'repair_date.date'),
+            'proposed_status.required' => $this->msg($locale, 'proposed_status.required'),
+            'proposed_status.in' => $this->msg($locale, 'proposed_status.in'),
         ]);
 
         $equipment = Equipment::with(['plta', 'wos'])
@@ -48,7 +96,7 @@ class RepairSubmissionController extends Controller
 
         if ($equipment->status_operasi !== 'Abnormal') {
             return response()->json([
-                'message' => 'Pengajuan perbaikan hanya dapat dibuat untuk equipment dengan status Abnormal.',
+                'message' => $this->msg($locale, 'only_abnormal'),
             ], 422);
         }
 
@@ -81,13 +129,13 @@ class RepairSubmissionController extends Controller
 
         if ($result['conflict']) {
             return response()->json([
-                'message' => 'Equipment ini masih memiliki pengajuan perbaikan yang menunggu keputusan SO.',
+                'message' => $this->msg($locale, 'duplicate_pending'),
             ], 409);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Pengajuan perbaikan berhasil dikirim ke bagian ' . $validated['target_division'] . ' dan menunggu verifikasi SO.',
+            'message' => $this->msg($locale, 'store_success', ['division' => $validated['target_division']]),
             'submission' => [
                 'id' => $result['submission']->id,
                 'assetnum' => $equipment->assetnum,
@@ -99,9 +147,9 @@ class RepairSubmissionController extends Controller
     /**
      * Halaman room chat / inbox pengajuan perbaikan untuk SO.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $this->authorizeSo();
+        $this->authorizeSo($request);
 
         $submissions = EquipmentRepairSubmission::with(['equipment.wos', 'plta', 'reviewer'])
             ->orderBy('created_at')
@@ -137,6 +185,7 @@ class RepairSubmissionController extends Controller
                     'pending_count' => $pendingCount,
                     'has_pending' => $pendingCount > 0,
                     'latest_timestamp' => $last->created_at?->timestamp ?? 0,
+                    'latest_at_iso' => $last->created_at?->copy()->timezone($tz)->toIso8601String(),
                     'latest_time_label' => $last->created_at?->copy()->timezone($tz)->format('d M Y H:i') ?? '—',
                     'latest_sender' => $last->submitted_by_name,
                     'latest_target' => $last->target_division,
@@ -161,9 +210,9 @@ class RepairSubmissionController extends Controller
     /**
      * Jumlah pengajuan pending untuk polling indikator dot merah di header SO.
      */
-    public function pendingCount(): JsonResponse
+    public function pendingCount(Request $request): JsonResponse
     {
-        $this->authorizeSo();
+        $this->authorizeSo($request);
 
         return response()->json([
             'pending_count' => EquipmentRepairSubmission::pending()->count(),
@@ -173,9 +222,10 @@ class RepairSubmissionController extends Controller
     /**
      * Setujui pengajuan: perbarui status_manual, description, dan report_date di database utama.
      */
-    public function approve(EquipmentRepairSubmission $submission): JsonResponse
+    public function approve(Request $request, EquipmentRepairSubmission $submission): JsonResponse
     {
-        $this->authorizeSo();
+        $this->authorizeSo($request);
+        $locale = $this->resolveLocale($request);
 
         $tz = config('app.timezone', 'Asia/Jakarta');
 
@@ -254,7 +304,9 @@ class RepairSubmissionController extends Controller
 
         if ($result['already_processed']) {
             return response()->json([
-                'error' => 'Pengajuan ini sudah diproses sebelumnya (' . ucfirst($result['submission']->decision_status) . ').',
+                'error' => $this->msg($locale, 'already_processed', [
+                    'status' => ucfirst($result['submission']->decision_status),
+                ]),
             ], 409);
         }
 
@@ -262,7 +314,7 @@ class RepairSubmissionController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Pengajuan disetujui. Status dan detail equipment berhasil diperbarui.',
+            'message' => $this->msg($locale, 'approve_success'),
             'submission' => $this->serializeSubmission($updated),
             'equipment_current_status' => $updated->equipment?->status_operasi ?? $updated->proposed_status,
             'pending_count' => EquipmentRepairSubmission::pending()->count(),
@@ -272,9 +324,10 @@ class RepairSubmissionController extends Controller
     /**
      * Tolak pengajuan: data utama equipment tidak diubah, riwayat tetap tersimpan.
      */
-    public function decline(EquipmentRepairSubmission $submission): JsonResponse
+    public function decline(Request $request, EquipmentRepairSubmission $submission): JsonResponse
     {
-        $this->authorizeSo();
+        $this->authorizeSo($request);
+        $locale = $this->resolveLocale($request);
 
         $result = DB::transaction(function () use ($submission): array {
             $locked = EquipmentRepairSubmission::query()
@@ -299,7 +352,9 @@ class RepairSubmissionController extends Controller
 
         if ($result['already_processed']) {
             return response()->json([
-                'error' => 'Pengajuan ini sudah diproses sebelumnya (' . ucfirst($result['submission']->decision_status) . ').',
+                'error' => $this->msg($locale, 'already_processed', [
+                    'status' => ucfirst($result['submission']->decision_status),
+                ]),
             ], 409);
         }
 
@@ -307,20 +362,43 @@ class RepairSubmissionController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Pengajuan ditolak. Kondisi equipment pada database utama tetap dipertahankan.',
+            'message' => $this->msg($locale, 'decline_success'),
             'submission' => $this->serializeSubmission($updated),
             'equipment_current_status' => $updated->equipment?->status_operasi ?? $updated->initial_status,
             'pending_count' => EquipmentRepairSubmission::pending()->count(),
         ]);
     }
 
-    private function authorizeSo(): void
+    private function authorizeSo(Request $request): void
     {
+        $locale = $this->resolveLocale($request);
+
         abort_unless(
             auth()->check() && auth()->user()->canEditEquipmentStatus(),
             403,
-            'Akses ditolak. Fitur ini hanya tersedia untuk SO.'
+            $this->msg($locale, 'forbidden')
         );
+    }
+
+    private function resolveLocale(Request $request): string
+    {
+        $header = strtolower((string) $request->header('X-App-Locale', ''));
+
+        return in_array($header, ['id', 'en'], true) ? $header : 'id';
+    }
+
+    /**
+     * @param  array<string, string>  $replace
+     */
+    private function msg(string $locale, string $key, array $replace = []): string
+    {
+        $text = self::MESSAGES[$locale][$key] ?? self::MESSAGES['id'][$key] ?? $key;
+
+        foreach ($replace as $k => $v) {
+            $text = str_replace(':' . $k, $v, $text);
+        }
+
+        return $text;
     }
 
     private function resolveUniqueWoDescription(
@@ -363,11 +441,14 @@ class RepairSubmissionController extends Controller
             'target_division' => $sub->target_division,
             'repair_comment' => $sub->repair_comment,
             'repair_date' => $sub->repair_date?->format('d M Y') ?? '—',
+            'repair_date_iso' => $sub->repair_date?->format('Y-m-d'),
             'initial_status' => $sub->initial_status,
             'proposed_status' => $sub->proposed_status,
             'decision_status' => $sub->decision_status,
             'submitted_at' => $sub->created_at?->copy()->timezone($tz)->format('d M Y, H:i') . ' WIB',
+            'submitted_at_iso' => $sub->created_at?->copy()->timezone($tz)->toIso8601String(),
             'reviewed_at' => $sub->reviewed_at?->copy()->timezone($tz)->format('d M Y, H:i') . ' WIB',
+            'reviewed_at_iso' => $sub->reviewed_at?->copy()->timezone($tz)->toIso8601String(),
             'reviewer_email' => $sub->reviewer?->email,
             'approve_url' => route('repair-submissions.approve', $sub->id),
             'decline_url' => route('repair-submissions.decline', $sub->id),

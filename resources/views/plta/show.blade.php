@@ -400,7 +400,9 @@
                                                 @if($isPendingRepair)
                                                     <span class="repair-pending-pill"
                                                         data-repair-trigger="{{ $eq['assetnum'] }}"
-                                                        title="Pengajuan perbaikan sedang menunggu verifikasi SO">
+                                                        data-i18n="repair_waiting_so"
+                                                        data-i18n-title="repair_waiting_so_title"
+                                                        title="Pengajuan perbaikan sedang menunggu persetujuan SO">
                                                         ⏳ Menunggu SO
                                                     </span>
                                                 @else
@@ -411,9 +413,10 @@
                                                         data-plta="{{ $currentPlta['name'] }}"
                                                         data-status="{{ $eq['status_operasi'] }}"
                                                         data-submit-url="{{ route('repair-submissions.store', $eq['assetnum']) }}"
+                                                        data-i18n-title="repair_propose_btn_title"
                                                         title="Ajukan laporan perbaikan equipment kepada SO/CBM">
                                                         <span aria-hidden="true">✎</span>
-                                                        <span>Ajukan Perbaikan</span>
+                                                        <span data-i18n="repair_propose_btn">Ajukan Perbaikan</span>
                                                     </button>
                                                 @endif
                                             @endif
@@ -486,10 +489,10 @@
                     <div class="equipment-detail-repair-footer" id="detail-repair-footer" hidden>
                         <button type="button" class="repair-propose-btn repair-propose-btn-lg" id="detail-open-repair-btn">
                             <span aria-hidden="true">✎</span>
-                            <span>Ajukan Perbaikan Equipment</span>
+                            <span data-i18n="repair_propose_detail_btn">Ajukan Perbaikan Equipment</span>
                         </button>
-                        <span class="repair-pending-pill" id="detail-repair-pending-pill" hidden>
-                            ⏳ Pengajuan perbaikan menunggu verifikasi SO
+                        <span class="repair-pending-pill" id="detail-repair-pending-pill" data-i18n="repair_waiting_so_detail" hidden>
+                            ⏳ Pengajuan perbaikan sedang menunggu persetujuan SO
                         </span>
                     </div>
                 @endif
@@ -501,9 +504,9 @@
         {{-- Modal Form Pengajuan Perbaikan Equipment oleh Reviewer --}}
         <div id="repair-submission-modal" class="equipment-detail-modal" hidden>
             <div class="equipment-detail-dialog repair-submission-dialog" role="dialog" aria-modal="true" aria-labelledby="repair-modal-title">
-                <button type="button" class="equipment-detail-close" id="repair-modal-close" aria-label="Tutup form pengajuan">&times;</button>
-                <span class="equipment-detail-eyebrow">PENGAJUAN TINDAK LANJUT PERBAIKAN</span>
-                <h2 id="repair-modal-title">Form Pengajuan Perbaikan</h2>
+                <button type="button" class="equipment-detail-close" id="repair-modal-close" data-i18n-aria="repair_modal_close" aria-label="Tutup form pengajuan">&times;</button>
+                <span class="equipment-detail-eyebrow" data-i18n="repair_modal_eyebrow">PENGAJUAN TINDAK LANJUT PERBAIKAN</span>
+                <h2 id="repair-modal-title" data-i18n="repair_modal_title">Form Pengajuan Perbaikan</h2>
 
                 <div class="repair-context-card">
                     <div class="repair-context-item">
@@ -519,7 +522,7 @@
                         <strong id="repair-ctx-equipment">—</strong>
                     </div>
                     <div class="repair-context-item">
-                        <span>Status Awal</span>
+                        <span data-i18n="repair_initial_status">Status Awal</span>
                         <strong class="detail-status-badge abnormal-select" id="repair-ctx-status">Abnormal</strong>
                     </div>
                 </div>
@@ -529,59 +532,61 @@
                 <form id="repair-submission-form" novalidate>
                     <div class="repair-form-grid">
                         <div class="repair-form-field">
-                            <label for="repair-submitted-by-name">Nama Penginput <span class="req">*</span></label>
+                            <label for="repair-submitted-by-name"><span data-i18n="repair_label_submitter_name">Nama Penginput</span> <span class="req">*</span></label>
                             <input type="text" id="repair-submitted-by-name" name="submitted_by_name"
                                 class="form-control" maxlength="100" required
+                                data-i18n-placeholder="repair_ph_submitter_name"
                                 placeholder="Masukkan nama lengkap Anda">
                         </div>
 
                         <div class="repair-form-field">
-                            <label for="repair-date">Tanggal Perbaikan <span class="req">*</span></label>
+                            <label for="repair-date"><span data-i18n="repair_label_repair_date">Tanggal Perbaikan</span> <span class="req">*</span></label>
                             <input type="date" id="repair-date" name="repair_date"
                                 class="form-control" required>
                         </div>
 
                         <div class="repair-form-field">
-                            <label for="repair-submitted-by-division">Bagian Penginput <span class="req">*</span></label>
+                            <label for="repair-submitted-by-division"><span data-i18n="repair_label_submitter_div">Bagian Penginput</span> <span class="req">*</span></label>
                             <select id="repair-submitted-by-division" name="submitted_by_division" class="form-control" required>
-                                <option value="">-- Pilih Bagian Penginput --</option>
+                                <option value="" data-i18n="repair_opt_select_submitter_div">-- Pilih Bagian Penginput --</option>
                                 <option value="SO">SO (System Owner)</option>
                                 <option value="CBM">CBM (Condition Based Maintenance)</option>
                             </select>
                         </div>
 
                         <div class="repair-form-field">
-                            <label for="repair-target-division">Ditujukan Kepada <span class="req">*</span></label>
+                            <label for="repair-target-division"><span data-i18n="repair_label_target_div">Ditujukan Kepada</span> <span class="req">*</span></label>
                             <select id="repair-target-division" name="target_division" class="form-control" required>
-                                <option value="">-- Pilih Bagian Tujuan --</option>
+                                <option value="" data-i18n="repair_opt_select_target_div">-- Pilih Bagian Tujuan --</option>
                                 <option value="SO">SO (System Owner)</option>
                                 <option value="CBM">CBM (Condition Based Maintenance)</option>
                             </select>
                         </div>
 
                         <div class="repair-form-field repair-form-field-full">
-                            <label for="repair-proposed-status">Status yang Diajukan <span class="req">*</span></label>
+                            <label for="repair-proposed-status"><span data-i18n="repair_label_proposed_status">Status yang Diajukan</span> <span class="req">*</span></label>
                             <select id="repair-proposed-status" name="proposed_status" class="form-control" required>
-                                <option value="Normal" selected>Normal</option>
-                                <option value="Abnormal">Abnormal</option>
+                                <option value="Normal" selected data-i18n="status_normal">Normal</option>
+                                <option value="Abnormal" data-i18n="status_abnormal">Abnormal</option>
                             </select>
                         </div>
 
                         <div class="repair-form-field repair-form-field-full">
-                            <label for="repair-comment">Komentar / Deskripsi Perbaikan <span class="req">*</span></label>
+                            <label for="repair-comment"><span data-i18n="repair_label_comment">Deskripsi Perbaikan</span> <span class="req">*</span></label>
                             <textarea id="repair-comment" name="repair_comment" class="form-control repair-textarea"
                                 rows="4" maxlength="3000" required
+                                data-i18n-placeholder="repair_ph_comment"
                                 placeholder="Jelaskan kondisi equipment, tindakan perbaikan yang telah dilakukan, hasil pemeriksaan, serta informasi pendukung lainnya..."></textarea>
                         </div>
                     </div>
 
-                    <p class="repair-form-note">
+                    <p class="repair-form-note" data-i18n="repair_form_note">
                         Pengajuan ini tidak langsung mengubah status equipment di sistem. Perubahan data hanya dilakukan setelah diverifikasi dan disetujui oleh SO.
                     </p>
 
                     <div class="repair-form-actions">
-                        <button type="button" class="btn btn-secondary btn-sm" id="repair-cancel-btn">Batal</button>
-                        <button type="submit" class="btn btn-primary btn-sm" id="repair-submit-btn">
+                        <button type="button" class="btn btn-secondary btn-sm" id="repair-cancel-btn" data-i18n="modal_cancel_btn">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="repair-submit-btn" data-i18n="repair_submit_btn">
                             Kirim Pengajuan
                         </button>
                     </div>
@@ -1528,8 +1533,10 @@
                     const pill = document.createElement('span');
                     pill.className = 'repair-pending-pill';
                     pill.dataset.repairTrigger = assetnum;
-                    pill.title = 'Pengajuan perbaikan sedang menunggu verifikasi SO';
-                    pill.textContent = '⏳ Menunggu SO';
+                    pill.setAttribute('data-i18n', 'repair_waiting_so');
+                    pill.setAttribute('data-i18n-title', 'repair_waiting_so_title');
+                    pill.title = window.SIGAP_T('repair_waiting_so_title');
+                    pill.textContent = window.SIGAP_T('repair_waiting_so');
                     btn.replaceWith(pill);
                 });
                 const detailBtn = document.querySelector('.equipment-detail-btn[data-assetnum="' + CSS.escape(assetnum) + '"]');
@@ -1565,7 +1572,7 @@
                 clearError();
 
                 if (!currentSubmitUrl) {
-                    showError('Endpoint pengajuan tidak valid.');
+                    showError(window.SIGAP_T('repair_err_invalid_endpoint'));
                     return;
                 }
 
@@ -1578,15 +1585,37 @@
                     repair_comment: document.getElementById('repair-comment').value.trim(),
                 };
 
+                if (payload.submitted_by_name.length < 2) {
+                    showError(window.SIGAP_T('repair_val_name_required'));
+                    return;
+                }
+                if (!payload.repair_date) {
+                    showError(window.SIGAP_T('repair_val_date_required'));
+                    return;
+                }
+                if (!payload.submitted_by_division) {
+                    showError(window.SIGAP_T('repair_val_sub_div_required'));
+                    return;
+                }
+                if (!payload.target_division) {
+                    showError(window.SIGAP_T('repair_val_target_div_required'));
+                    return;
+                }
+                if (payload.repair_comment.length < 5) {
+                    showError(window.SIGAP_T('repair_val_comment_required'));
+                    return;
+                }
+
+                const activeLang = window.SIGAP_GET_LANG ? window.SIGAP_GET_LANG() : 'id';
                 submitBtn.disabled = true;
-                const origLabel = submitBtn.textContent;
-                submitBtn.textContent = 'Mengirim...';
+                submitBtn.textContent = window.SIGAP_T('repair_submitting');
 
                 fetch(currentSubmitUrl, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
+                        'X-App-Locale': activeLang,
                         'Accept': 'application/json',
                     },
                     body: JSON.stringify(payload),
@@ -1600,9 +1629,9 @@
                     if (!result.ok) {
                         if (result.data && result.data.errors) {
                             const firstErr = Object.values(result.data.errors).flat()[0];
-                            throw new Error(firstErr || result.data.message || 'Data pengajuan belum lengkap.');
+                            throw new Error(firstErr || result.data.message || window.SIGAP_T('repair_err_incomplete'));
                         }
-                        throw new Error((result.data && result.data.message) || 'Gagal mengirim pengajuan.');
+                        throw new Error((result.data && result.data.message) || window.SIGAP_T('repair_err_submit_failed'));
                     }
 
                     if (currentAssetnum) {
@@ -1610,15 +1639,15 @@
                     }
                     closeModal();
                     if (window.showStatusToast) {
-                        window.showStatusToast(result.data.message || 'Pengajuan berhasil dikirim.', 'success');
+                        window.showStatusToast(result.data.message || window.SIGAP_T('repair_submit_success'), 'success');
                     }
                 })
                 .catch(function (err) {
-                    showError(err.message || 'Terjadi kesalahan saat mengirim pengajuan.');
+                    showError(err.message || window.SIGAP_T('repair_err_generic'));
                 })
                 .finally(function () {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = origLabel;
+                    submitBtn.textContent = window.SIGAP_T('repair_submit_btn');
                 });
             });
         })();
