@@ -446,6 +446,26 @@
                     @endauth
                 @endif
 
+                {{-- menu pengingat cbm: inbox untuk cbm/tester, tombol kirim untuk reviewer/tester --}}
+                @if ($canReviewReminders ?? false)
+                    <a href="{{ route('cbm-reminders.index') }}"
+                        class="sidebar-nav-item {{ request()->routeIs('cbm-reminders.*') ? 'active' : '' }}"
+                        id="nav-cbm-reminders">
+                        <span class="nav-icon">✉</span>
+                        <span class="nav-label">Pengingat Masuk</span>
+                        <span class="sidebar-notif-count {{ ($pendingReminderCount ?? 0) > 0 ? 'is-visible' : '' }}"
+                            data-reminder-count-badge
+                            data-poll-url="{{ route('cbm-reminders.pending-count') }}">{{ ($pendingReminderCount ?? 0) > 99 ? '99+' : ($pendingReminderCount ?? 0) }}</span>
+                    </a>
+                @endif
+                @if ($canSendCbmReminder ?? false)
+                    <button type="button" class="sidebar-nav-item sidebar-nav-button"
+                        id="nav-cbm-reminder-send" data-cbm-reminder-open aria-haspopup="dialog">
+                        <span class="nav-icon">✉</span>
+                        <span class="nav-label">Kirim Pengingat CBM</span>
+                    </button>
+                @endif
+
                 <hr class="sidebar-divider">
 
                 {{-- Daftar PLTA --}}
@@ -541,6 +561,21 @@
                                     data-repair-count-badge
                                     data-count="{{ $pendingRepairCount ?? 0 }}"
                                     aria-label="{{ ($pendingRepairCount ?? 0) }} pengajuan menunggu persetujuan">{{ ($pendingRepairCount ?? 0) > 99 ? '99+' : ($pendingRepairCount ?? 0) }}</span>
+                            </a>
+                        @endif
+                        @if ($canReviewReminders ?? false)
+                            <a href="{{ route('cbm-reminders.index') }}"
+                                class="topbar-notif-btn {{ request()->routeIs('cbm-reminders.*') ? 'is-active' : '' }}"
+                                id="topbar-cbm-notif" title="Pengingat Masuk CBM" aria-label="Pengingat Masuk CBM">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                                <span class="notif-dot-badge {{ ($pendingReminderCount ?? 0) > 0 ? 'is-visible' : '' }}"
+                                    data-reminder-count-badge
+                                    data-poll-url="{{ route('cbm-reminders.pending-count') }}">{{ ($pendingReminderCount ?? 0) > 99 ? '99+' : ($pendingReminderCount ?? 0) }}</span>
                             </a>
                         @endif
                         {{-- Role badge + Tester role switcher + Logout --}}
@@ -1625,6 +1660,231 @@
             }, 20000);
         })();
         @endif
+    </script>
+
+    @if ($canSendCbmReminder ?? false)
+        <div class="cbm-rem-modal" id="cbm-rem-modal" hidden>
+            <div class="cbm-rem-card" role="dialog" aria-modal="true" aria-labelledby="cbm-rem-title">
+                <button type="button" class="cbm-rem-close" id="cbm-rem-close" aria-label="Tutup">&times;</button>
+                <div class="cbm-rem-eyebrow">Pengingat untuk bagian CBM</div>
+                <h2 class="cbm-rem-title" id="cbm-rem-title">Kirim Pengingat ke CBM</h2>
+
+                <form id="cbm-rem-form" novalidate action="{{ route('cbm-reminders.store') }}">
+                    <div class="cbm-rem-grid">
+                        <div class="cbm-rem-field full" data-field="plta_id">
+                            <label for="cbm-rem-plta">PLTA <span class="req">*</span></label>
+                            <select id="cbm-rem-plta" name="plta_id">
+                                <option value="">-- Pilih PLTA --</option>
+                                @foreach ($pltaList as $p)
+                                    <option value="{{ $p->id }}" @selected(request()->route('slug') === $p->slug)>{{ $p->nama_plta }}</option>
+                                @endforeach
+                            </select>
+                            <div class="err"></div>
+                        </div>
+                        <div class="cbm-rem-field" data-field="submitted_by_name">
+                            <label for="cbm-rem-name">Nama Penginput <span class="req">*</span></label>
+                            <input type="text" id="cbm-rem-name" name="submitted_by_name" maxlength="100"
+                                placeholder="Masukkan nama lengkap Anda" autocomplete="name">
+                            <div class="err"></div>
+                        </div>
+                        <div class="cbm-rem-field" data-field="submitted_by_division">
+                            <label for="cbm-rem-division">Bagian Penginput <span class="req">*</span></label>
+                            <input type="text" id="cbm-rem-division" name="submitted_by_division" maxlength="50"
+                                placeholder="Contoh: Operasi, Mekanik, Elektrik">
+                            <div class="err"></div>
+                        </div>
+                        <div class="cbm-rem-field full" data-field="parameter">
+                            <label for="cbm-rem-parameter">Parameter (opsional)</label>
+                            <select id="cbm-rem-parameter" name="parameter">
+                                <option value="">Semua parameter</option>
+                                @foreach (\App\Services\CbmEquipmentService::PARAMETERS as $key => $nama)
+                                    <option value="{{ $key }}">{{ $nama }}</option>
+                                @endforeach
+                            </select>
+                            <div class="err"></div>
+                        </div>
+                        <div class="cbm-rem-field full" data-field="message">
+                            <label for="cbm-rem-message">Pesan <span class="req">*</span></label>
+                            <textarea id="cbm-rem-message" name="message" maxlength="2000">Pembaruan pengujian CBM sudah tersedia di Maximo, harap update data terbaru.</textarea>
+                            <div class="err"></div>
+                        </div>
+                    </div>
+
+                    <div class="cbm-rem-note">
+                        Pengingat ini tidak mengubah data apa pun di sistem. Bagian CBM akan membalas apakah data akan diperbarui.
+                    </div>
+                    <div class="cbm-rem-error" id="cbm-rem-error" role="alert"></div>
+
+                    <div class="cbm-rem-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="cbm-rem-cancel">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="cbm-rem-submit">Kirim Pengingat</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div id="cbm-rem-toast" role="status" aria-live="polite"></div>
+    @endif
+
+    <style>
+        button.sidebar-nav-button { width: 100%; background: none; border: 0; text-align: left; font-family: inherit; cursor: pointer; }
+    
+        /* modal kirim pengingat */
+        .cbm-rem-modal[hidden] { display: none; }
+        .cbm-rem-modal { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, .56); overflow-y: auto; }
+        .cbm-rem-card { position: relative; width: min(620px, 100%); padding: 24px 26px; background: var(--bg-surface, #fff); color: var(--text-primary, #0F172A); border: 1px solid var(--border-color, #E2E8F0); border-radius: 16px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); }
+        .cbm-rem-close { position: absolute; top: 14px; right: 16px; background: none; border: 0; font-size: 24px; line-height: 1; color: var(--text-muted, #64748B); cursor: pointer; }
+        .cbm-rem-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent, #0066CC); }
+        .cbm-rem-title { margin: 4px 0 16px; font-size: 20px; font-weight: 700; }
+        .cbm-rem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+        .cbm-rem-field.full { grid-column: 1 / -1; }
+        .cbm-rem-field label { display: block; margin-bottom: 5px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary, #475569); }
+        .cbm-rem-field .req { color: #DC2626; }
+        .cbm-rem-field input, .cbm-rem-field select, .cbm-rem-field textarea { width: 100%; padding: 9px 11px; font: inherit; font-size: 14px; border: 1px solid var(--border-color, #CBD5E1); border-radius: 9px; background: var(--bg-surface, #fff); color: var(--text-primary, #0F172A); }
+        .cbm-rem-field textarea { min-height: 96px; resize: vertical; }
+        .cbm-rem-field .err { display: none; margin-top: 4px; font-size: 12px; color: #DC2626; }
+        .cbm-rem-field.has-error .err { display: block; }
+        .cbm-rem-field.has-error input, .cbm-rem-field.has-error select, .cbm-rem-field.has-error textarea { border-color: #DC2626; }
+        .cbm-rem-note { margin-top: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; border-radius: 9px; background: rgba(0, 102, 204, .08); border: 1px solid rgba(0, 102, 204, .2); color: var(--text-secondary, #334155); }
+        .cbm-rem-error { display: none; margin-top: 12px; padding: 9px 12px; font-size: 13px; border-radius: 9px; color: #991B1B; background: #FEE2E2; }
+        .cbm-rem-error.show { display: block; }
+        .cbm-rem-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        #cbm-rem-toast { position: fixed; bottom: 24px; right: 24px; z-index: 10001; padding: 10px 18px; font-size: 13px; font-weight: 600; color: #fff; background: #16A34A; border-radius: 10px; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+        #cbm-rem-toast.show { opacity: 1; }
+        @media (max-width: 560px) { .cbm-rem-grid { grid-template-columns: 1fr; } }
+    
+        /* tambahan inbox */
+        .cbm-pane { display: flex; flex-direction: column; gap: 18px; }
+        .cbm-param-chip { padding: 2px 8px; font-size: 11px; font-weight: 600; border-radius: 999px; background: rgba(0, 102, 204, .1); color: var(--color-accent, #0066CC); }
+        .cbm-reply-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color, #E2E8F0); }
+        .cbm-reply-box label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary, #475569); }
+        .cbm-reply-box textarea { width: 100%; min-height: 62px; padding: 8px 10px; resize: none; font: inherit; font-size: 13px; border: 1px solid var(--border-color, #CBD5E1); border-radius: 8px; background: var(--bg-surface, #fff); color: var(--text-primary, #0F172A); }
+        .wa-bubble-out.not-needed { background: #F1F5F9; color: #334155; }
+        .cbm-btn-neutral { height: 34px; padding: 0 14px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-color, #CBD5E1); border-radius: 8px; background: var(--bg-surface, #fff); color: var(--text-primary, #334155); }
+        .cbm-reply-note { margin-top: 6px; font-size: 12.5px; }
+    
+        [data-theme="dark"] .wa-bubble-out.not-needed { background: #1E293B; color: #CBD5E1; }
+        [data-theme="dark"] .cbm-rem-error { background: #450A0A; color: #FECACA; }
+        [data-theme="dark"] .cbm-param-chip { background: rgba(96, 165, 250, .18); color: #93C5FD; }
+    </style>
+    <script>
+    (function () {
+        var csrf = document.querySelector('meta[name="csrf-token"]');
+        csrf = csrf ? csrf.getAttribute('content') : '';
+    
+        // modal kirim pengingat
+        var modal = document.getElementById('cbm-rem-modal');
+    
+        if (modal) {
+            var form = document.getElementById('cbm-rem-form');
+            var tombolKirim = document.getElementById('cbm-rem-submit');
+            var kotakError = document.getElementById('cbm-rem-error');
+            var toast = document.getElementById('cbm-rem-toast');
+            var pesanAwal = form.message.value;
+    
+            function bersihkanError() {
+                kotakError.classList.remove('show');
+                kotakError.textContent = '';
+                form.querySelectorAll('.cbm-rem-field').forEach(function (f) {
+                    f.classList.remove('has-error');
+                    f.querySelector('.err').textContent = '';
+                });
+            }
+    
+            function tutupModal() {
+                modal.hidden = true;
+                document.body.style.overflow = '';
+            }
+    
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('[data-cbm-reminder-open]')) {
+                    e.preventDefault();
+                    bersihkanError();
+                    modal.hidden = false;
+                    document.body.style.overflow = 'hidden';
+                }
+            });
+            document.getElementById('cbm-rem-close').addEventListener('click', tutupModal);
+            document.getElementById('cbm-rem-cancel').addEventListener('click', tutupModal);
+            modal.addEventListener('mousedown', function (e) { if (e.target === modal) { tutupModal(); } });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !modal.hidden) { tutupModal(); }
+            });
+    
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                bersihkanError();
+                tombolKirim.disabled = true;
+    
+                try {
+                    var res = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({
+                            plta_id: form.plta_id.value,
+                            parameter: form.parameter.value || null,
+                            submitted_by_name: form.submitted_by_name.value,
+                            submitted_by_division: form.submitted_by_division.value,
+                            message: form.message.value
+                        })
+                    });
+                    var data = await res.json().catch(function () { return {}; });
+    
+                    if (res.ok && data.success) {
+                        tutupModal();
+                        form.message.value = pesanAwal;
+                        form.parameter.value = '';
+                        toast.textContent = data.message;
+                        toast.classList.add('show');
+                        setTimeout(function () { toast.classList.remove('show'); }, 3500);
+                        return;
+                    }
+    
+                    if (res.status === 422 && data.errors) {
+                        Object.keys(data.errors).forEach(function (nama) {
+                            var wrap = form.querySelector('[data-field="' + nama + '"]');
+                            if (wrap) {
+                                wrap.classList.add('has-error');
+                                wrap.querySelector('.err').textContent = data.errors[nama][0];
+                            }
+                        });
+                        return;
+                    }
+    
+                    kotakError.textContent = data.message || 'Gagal mengirim pengingat, coba lagi.';
+                    kotakError.classList.add('show');
+                } catch (err) {
+                    kotakError.textContent = 'Koneksi bermasalah, coba lagi.';
+                    kotakError.classList.add('show');
+                } finally {
+                    tombolKirim.disabled = false;
+                }
+            });
+        }
+    
+        // badge jumlah pengingat di sidebar
+        var badges = document.querySelectorAll('[data-reminder-count-badge]');
+    
+        if (badges.length) {
+            setInterval(function () {
+                if (document.hidden) { return; }
+                fetch(badges[0].dataset.pollUrl, { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (!data) { return; }
+                        var n = data.pending_count;
+                        badges.forEach(function (badge) {
+                            badge.textContent = n > 99 ? '99+' : n;
+                            badge.classList.toggle('is-visible', n > 0);
+                        });
+                    })
+                    .catch(function () {});
+            }, 20000);
+        }
+    })();
     </script>
 
     @yield('scripts')

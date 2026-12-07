@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CbmAssetController;
+use App\Http\Controllers\CbmReminderController;
 use App\Http\Controllers\CbmUploadController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipmentController;
@@ -67,6 +68,11 @@ Route::post('/equipment/{assetnum}/repair-submissions', [RepairSubmissionControl
     ->middleware('throttle:30,1')
     ->name('repair-submissions.store');
 
+// PENGINGAT REVIEWER -> CBM (tanpa login, tidak mengubah data apa pun)   <-- BARU
+Route::post('/cbm-reminders', [CbmReminderController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('cbm-reminders.store');
+
 // ================================
 // HALAMAN PROTECTED (butuh login — operasi write/edit/upload)
 // ================================
@@ -112,6 +118,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/pending-count', [RepairSubmissionController::class, 'pendingCount'])->name('pending-count');
         Route::post('/{submission}/approve', [RepairSubmissionController::class, 'approve'])->name('approve');
         Route::post('/{submission}/decline', [RepairSubmissionController::class, 'decline'])->name('decline');
+    });
+
+    // INBOX PENGINGAT UNTUK CBM / TESTER   <-- BARU
+    Route::prefix('cbm-reminders')->name('cbm-reminders.')->group(function () {
+        Route::get('/', [CbmReminderController::class, 'index'])->name('index');
+        Route::get('/pending-count', [CbmReminderController::class, 'pendingCount'])->name('pending-count');
+        Route::post('/{reminder}/reply', [CbmReminderController::class, 'reply'])->name('reply');
     });
 
     // ASSET CBM (khusus peran CBM)
